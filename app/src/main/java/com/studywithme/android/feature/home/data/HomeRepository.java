@@ -36,7 +36,7 @@ public class HomeRepository {
         List<HomeModels.HomeCategoryItem> categories = HomeModels.defaultCategories();
         @NonNull
         List<HomeModels.HomeTutorItem> tutors = HomeModels.defaultTutors();
-        long unreadCount = 1L;
+        long unreadCount = 0L;
         boolean syncedAny = false;
 
         synchronized HomeModels.HomeUiData toUiData() {

@@ -11,7 +11,8 @@ android {
     defaultConfig {
         applicationId = "com.studywithme.android"
         minSdk = 26
-        targetSdk = 37
+        // targetSdk 36 avoids Android 17 (API 37) Local Network Protection blocking emulator 10.0.2.2 / LAN backend
+        targetSdk = 36
         versionCode = 1
         versionName = "1.0"
 

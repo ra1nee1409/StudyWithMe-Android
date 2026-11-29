@@ -7,7 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 /**
- * Local storage manager for JWT token, userId, and role using SharedPreferences.
+ * Local storage manager for JWT token and authenticated user identity.
  */
 public class TokenManager {
 
@@ -15,6 +15,8 @@ public class TokenManager {
     private static final String KEY_ACCESS_TOKEN = "access_token";
     private static final String KEY_USER_ID = "user_id";
     private static final String KEY_ROLE = "user_role";
+    private static final String KEY_EMAIL = "user_email";
+    private static final String KEY_FULL_NAME = "user_full_name";
 
     private final SharedPreferences sharedPreferences;
 
@@ -27,6 +29,22 @@ public class TokenManager {
         sharedPreferences.edit()
                 .putString(KEY_ACCESS_TOKEN, accessToken)
                 .putString(KEY_USER_ID, userId)
+                .putString(KEY_ROLE, role)
+                .apply();
+    }
+
+    public void saveFullSession(
+            @NonNull String accessToken,
+            @Nullable String userId,
+            @Nullable String email,
+            @Nullable String fullName,
+            @Nullable String role
+    ) {
+        sharedPreferences.edit()
+                .putString(KEY_ACCESS_TOKEN, accessToken)
+                .putString(KEY_USER_ID, userId)
+                .putString(KEY_EMAIL, email)
+                .putString(KEY_FULL_NAME, fullName)
                 .putString(KEY_ROLE, role)
                 .apply();
     }
@@ -44,6 +62,16 @@ public class TokenManager {
     @Nullable
     public String getRole() {
         return sharedPreferences.getString(KEY_ROLE, null);
+    }
+
+    @Nullable
+    public String getEmail() {
+        return sharedPreferences.getString(KEY_EMAIL, null);
+    }
+
+    @Nullable
+    public String getFullName() {
+        return sharedPreferences.getString(KEY_FULL_NAME, null);
     }
 
     public boolean isLoggedIn() {

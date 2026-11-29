@@ -381,7 +381,7 @@ public final class HomeModels {
                 null,
                 defaultCategories(),
                 defaultTutors(),
-                1L,
+                0L,
                 false
         );
     }

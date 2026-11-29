@@ -121,6 +121,50 @@ public class HomeScreenUiTest {
         );
     }
 
+    @Test
+    public void authFlow_navigatesLoginAndRegisterAndShowsValidationErrors() {
+        selectTabAndWait(R.id.profileFragment);
+        activityRule.getScenario().onActivity(activity ->
+                activity.findViewById(R.id.btnLogout).performClick()
+        );
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        activityRule.getScenario().onActivity(activity -> {
+            assertEquals(View.GONE, activity.findViewById(R.id.brandHeaderContainer).getVisibility());
+            assertEquals(View.GONE, activity.findViewById(R.id.bottom_navigation).getVisibility());
+            assertEquals(View.VISIBLE, activity.findViewById(R.id.toolbar).getVisibility());
+            assertNotNull(activity.findViewById(R.id.ivLoginLogo));
+
+            // Submitting empty login shows Vietnamese validation error banner
+            activity.findViewById(R.id.btnLoginSubmit).performClick();
+            assertEquals(View.VISIBLE, activity.findViewById(R.id.loginErrorBanner).getVisibility());
+
+            // Navigate to Register
+            activity.findViewById(R.id.btnGoToRegister).performClick();
+        });
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        activityRule.getScenario().onActivity(activity -> {
+            assertNotNull(activity.findViewById(R.id.ivRegisterLogo));
+            activity.findViewById(R.id.btnRegisterSubmit).performClick();
+            assertEquals(View.VISIBLE, activity.findViewById(R.id.registerErrorBanner).getVisibility());
+
+            // Return to Login, then continue as guest back to Home
+            activity.findViewById(R.id.btnBackToLogin).performClick();
+        });
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        activityRule.getScenario().onActivity(activity ->
+                activity.findViewById(R.id.btnContinueGuest).performClick()
+        );
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        activityRule.getScenario().onActivity(activity -> {
+            assertEquals(View.VISIBLE, activity.findViewById(R.id.brandHeaderContainer).getVisibility());
+            assertEquals(View.VISIBLE, activity.findViewById(R.id.bottom_navigation).getVisibility());
+        });
+    }
+
     private void selectTabAndWait(int tabId) {
         activityRule.getScenario().onActivity(activity -> {
             BottomNavigationView bottomNav = activity.findViewById(R.id.bottom_navigation);
