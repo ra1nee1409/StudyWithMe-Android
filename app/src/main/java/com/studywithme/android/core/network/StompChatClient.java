@@ -6,6 +6,10 @@ import androidx.annotation.Nullable;
 import com.studywithme.android.BuildConfig;
 import com.studywithme.android.core.storage.TokenManager;
 
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
@@ -13,7 +17,8 @@ import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
 
 /**
- * Lightweight STOMP over WebSocket client for connecting to Spring Boot /ws-chat endpoint.
+ * STOMP 1.2 over raw WebSocket client for StudyWithMe Spring Boot /ws-chat endpoint.
+ * Note: Intentionally omits custom Origin header so OriginHandshakeInterceptor allows native clients.
  */
 public class StompChatClient {
 
@@ -24,10 +29,60 @@ public class StompChatClient {
         void onDisconnected();
     }
 
+    public static final class StompFrame {
+        @NonNull
+        public final String command;
+        @NonNull
+        public final Map<String, String> headers;
+        @NonNull
+        public final String body;
+
+        public StompFrame(@NonNull String command, @NonNull Map<String, String> headers, @NonNull String body) {
+            this.command = command;
+            this.headers = headers;
+            this.body = body;
+        }
+
+        @Nullable
+        public static StompFrame parse(@Nullable String raw) {
+            if (raw == null) {
+                return null;
+            }
+            String cleaned = raw.replace("\r\n", "\n");
+            int nullIdx = cleaned.indexOf('\u0000');
+            if (nullIdx >= 0) {
+                cleaned = cleaned.substring(0, nullIdx);
+            }
+            String trimmedStart = cleaned.replaceFirst("^\\n+", "");
+            if (trimmedStart.isEmpty()) {
+                return null; // Heartbeat frame
+            }
+            int bodySplit = trimmedStart.indexOf("\n\n");
+            String headerSection = bodySplit >= 0 ? trimmedStart.substring(0, bodySplit) : trimmedStart;
+            String body = bodySplit >= 0 ? trimmedStart.substring(bodySplit + 2) : "";
+
+            String[] lines = headerSection.split("\n");
+            if (lines.length == 0 || lines[0].trim().isEmpty()) {
+                return null;
+            }
+            String command = lines[0].trim();
+            Map<String, String> headers = new HashMap<>();
+            for (int i = 1; i < lines.length; i++) {
+                int colon = lines[i].indexOf(':');
+                if (colon > 0) {
+                    String key = lines[i].substring(0, colon).trim();
+                    String val = lines[i].substring(colon + 1).trim();
+                    headers.put(key, val);
+                }
+            }
+            return new StompFrame(command, Collections.unmodifiableMap(headers), body);
+        }
+    }
+
     private final OkHttpClient okHttpClient;
     private final TokenManager tokenManager;
     @Nullable
-    private WebSocket webSocket;
+    private volatile WebSocket webSocket;
 
     public StompChatClient(@NonNull OkHttpClient okHttpClient, @NonNull TokenManager tokenManager) {
         this.okHttpClient = okHttpClient;
@@ -46,18 +101,31 @@ public class StompChatClient {
         webSocket = okHttpClient.newWebSocket(requestBuilder.build(), new WebSocketListener() {
             @Override
             public void onOpen(@NonNull WebSocket ws, @NonNull Response response) {
-                StringBuilder connectFrame = new StringBuilder("CONNECT\naccept-version:1.2\n");
+                StringBuilder connectFrame = new StringBuilder("CONNECT\naccept-version:1.2\nhost:localhost\nheart-beat:0,0\n");
                 if (token != null && !token.trim().isEmpty()) {
                     connectFrame.append("Authorization:Bearer ").append(token).append("\n");
                 }
                 connectFrame.append("\n\u0000");
                 ws.send(connectFrame.toString());
-                listener.onConnected();
             }
 
             @Override
             public void onMessage(@NonNull WebSocket ws, @NonNull String text) {
-                listener.onMessage("/ws-chat", text);
+                StompFrame frame = StompFrame.parse(text);
+                if (frame == null) {
+                    return;
+                }
+                if ("CONNECTED".equals(frame.command)) {
+                    listener.onConnected();
+                } else if ("MESSAGE".equals(frame.command)) {
+                    String destination = frame.headers.get("destination");
+                    listener.onMessage(destination != null ? destination : "", frame.body);
+                } else if ("ERROR".equals(frame.command)) {
+                    String msg = frame.headers.get("message");
+                    listener.onError(new IllegalStateException(
+                            msg != null && !msg.isEmpty() ? msg : "Lỗi kết nối STOMP"
+                    ));
+                }
             }
 
             @Override
@@ -73,28 +141,42 @@ public class StompChatClient {
     }
 
     public void subscribe(@NonNull String id, @NonNull String destination) {
-        if (webSocket == null) {
+        WebSocket ws = webSocket;
+        if (ws == null) {
             return;
         }
         String frame = "SUBSCRIBE\nid:" + id + "\ndestination:" + destination + "\n\n\u0000";
-        webSocket.send(frame);
+        ws.send(frame);
+    }
+
+    public void unsubscribe(@NonNull String id) {
+        WebSocket ws = webSocket;
+        if (ws == null) {
+            return;
+        }
+        ws.send("UNSUBSCRIBE\nid:" + id + "\n\n\u0000");
     }
 
     public void send(@NonNull String destination, @NonNull String jsonPayload) {
-        if (webSocket == null) {
+        WebSocket ws = webSocket;
+        if (ws == null) {
             return;
         }
         String frame = "SEND\ndestination:" + destination
                 + "\ncontent-type:application/json\n\n"
                 + jsonPayload + "\u0000";
-        webSocket.send(frame);
+        ws.send(frame);
     }
 
     public void disconnect() {
-        if (webSocket != null) {
-            webSocket.send("DISCONNECT\n\n\u0000");
-            webSocket.close(1000, "Client disconnected");
-            webSocket = null;
+        WebSocket ws = webSocket;
+        webSocket = null;
+        if (ws != null) {
+            try {
+                ws.send("DISCONNECT\n\n\u0000");
+                ws.close(1000, "Client disconnected");
+            } catch (Exception ignored) {
+            }
         }
     }
 }

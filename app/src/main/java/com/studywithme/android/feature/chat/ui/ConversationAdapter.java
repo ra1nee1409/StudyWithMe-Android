@@ -33,10 +33,21 @@ public class ConversationAdapter
         public final boolean online;
         public final boolean isSupport;
         public final int unreadCount;
+        @androidx.annotation.Nullable
+        public final String serverConversationId;
+        public final long peerUserId;
 
         public ConversationItem(
                 long id, String name, String roleBadge, String category,
                 String timestamp, String lastMessage, boolean online, boolean isSupport, int unreadCount
+        ) {
+            this(id, name, roleBadge, category, timestamp, lastMessage, online, isSupport, unreadCount, null, 0L);
+        }
+
+        public ConversationItem(
+                long id, String name, String roleBadge, String category,
+                String timestamp, String lastMessage, boolean online, boolean isSupport, int unreadCount,
+                @androidx.annotation.Nullable String serverConversationId, long peerUserId
         ) {
             this.id = id;
             this.name = name;
@@ -47,11 +58,14 @@ public class ConversationAdapter
             this.online = online;
             this.isSupport = isSupport;
             this.unreadCount = unreadCount;
+            this.serverConversationId = serverConversationId;
+            this.peerUserId = peerUserId;
         }
 
         public ConversationItem withUnreadCount(int newCount) {
             return new ConversationItem(
-                    id, name, roleBadge, category, timestamp, lastMessage, online, isSupport, newCount
+                    id, name, roleBadge, category, timestamp, lastMessage, online, isSupport, newCount,
+                    serverConversationId, peerUserId
             );
         }
 

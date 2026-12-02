@@ -40,8 +40,8 @@ app/src/main/java/com/studywithme/android/
 
 - [x] **WBS 1:** Hệ thống giao diện Material 3, logo thương hiệu, 5 tab chính (`Trang chủ`, `Tìm gia sư`, `Lớp của tôi`, `Tin nhắn`, `Tài khoản`)
 - [x] **WBS 2:** Chuẩn hóa tầng Network (`PageResponse`, `ApiErrorParser`), xác thực JWT thật (`Đăng nhập`, `Đăng ký`, `Check email`, `401 auto-clear`) và kiểm thử E2E live với backend
-- [ ] **WBS 3:** Tích hợp Public API thật cho Trang chủ (Khóa học nổi bật), Tìm gia sư & Chi tiết gia sư
-- [ ] **WBS 4:** Đặt lịch 1-kèm-1 & Thanh toán VietQR PayOS
-- [ ] **WBS 5:** Đồng bộ Lớp của tôi, Chi tiết khóa học & Trình học Video LMS
-- [ ] **WBS 6:** Nhắn tin Realtime (REST + STOMP WebSocket) & Thông báo
-- [ ] **WBS 7:** Đồng bộ Hồ sơ cá nhân, Lịch sử đơn hàng & Hoàn thiện E2E
+- [x] **WBS 3:** Tích hợp Public API thật cho Trang chủ (Khóa học nổi bật), Tìm gia sư & Chi tiết gia sư
+- [x] **WBS 4:** Đặt lịch 1-kèm-1 & Thanh toán VietQR PayOS (Checkout + PayOS WebView)
+- [x] **WBS 5:** Đồng bộ Lớp của tôi (Ca 1-1 + Khóa học ghi danh + Hủy/Đánh giá), Chi tiết khóa học & Trình học Video LMS
+- [x] **WBS 6:** Nhắn tin Realtime (REST + STOMP 1.2 WebSocket) & Thông báo
+- [x] **WBS 7:** Đồng bộ Hồ sơ cá nhân (`/api/profile/me`), Chỉnh sửa hồ sơ, Đổi mật khẩu, Lịch sử đơn hàng & Kiểm thử E2E tổng thể

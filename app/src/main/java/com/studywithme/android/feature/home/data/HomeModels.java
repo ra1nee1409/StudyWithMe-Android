@@ -73,6 +73,63 @@ public final class HomeModels {
         public BigDecimal hocPhiMoiHocVien;
     }
 
+    public static class FeaturedCourseDto {
+        @SerializedName("id")
+        public Long id;
+        @SerializedName("tieuDe")
+        public String tieuDe;
+        @SerializedName("duongDanSlug")
+        public String duongDanSlug;
+        @SerializedName(value = "anhDaiDien", alternate = {"anhDaiDienKhoaHoc"})
+        public String anhDaiDien;
+        @SerializedName("tenGiangVien")
+        public String tenGiangVien;
+        @SerializedName("giaGoc")
+        public BigDecimal giaGoc;
+        @SerializedName(value = "giaHienTai", alternate = {"giaKhuyenMai"})
+        public BigDecimal giaHienTai;
+        @SerializedName(value = "soHocVien", alternate = {"tongSoHocVien"})
+        public int soHocVien;
+    }
+
+    public static class HomeCourseItem {
+        @Nullable
+        public final Long id;
+        @NonNull
+        public final String slug;
+        @NonNull
+        public final String title;
+        @NonNull
+        public final String instructorName;
+        @Nullable
+        public final String thumbnailUrl;
+        @NonNull
+        public final String priceText;
+        @Nullable
+        public final String originalPriceText;
+        public final int studentCount;
+
+        public HomeCourseItem(
+                @Nullable Long id,
+                @NonNull String slug,
+                @NonNull String title,
+                @NonNull String instructorName,
+                @Nullable String thumbnailUrl,
+                @NonNull String priceText,
+                @Nullable String originalPriceText,
+                int studentCount
+        ) {
+            this.id = id;
+            this.slug = slug;
+            this.title = title;
+            this.instructorName = instructorName;
+            this.thumbnailUrl = thumbnailUrl;
+            this.priceText = priceText;
+            this.originalPriceText = originalPriceText;
+            this.studentCount = studentCount;
+        }
+    }
+
     public static class HomeCategoryItem {
         @Nullable
         public final Long id;
@@ -146,6 +203,8 @@ public final class HomeModels {
         public final List<HomeCategoryItem> categories;
         @NonNull
         public final List<HomeTutorItem> tutors;
+        @NonNull
+        public final List<HomeCourseItem> courses;
         public final long unreadNotifications;
         public final boolean syncedFromApi;
 
@@ -156,9 +215,21 @@ public final class HomeModels {
                 long unreadNotifications,
                 boolean syncedFromApi
         ) {
+            this(bannerBadgeText, categories, tutors, defaultCourses(), unreadNotifications, syncedFromApi);
+        }
+
+        public HomeUiData(
+                @Nullable String bannerBadgeText,
+                @NonNull List<HomeCategoryItem> categories,
+                @NonNull List<HomeTutorItem> tutors,
+                @NonNull List<HomeCourseItem> courses,
+                long unreadNotifications,
+                boolean syncedFromApi
+        ) {
             this.bannerBadgeText = bannerBadgeText;
             this.categories = categories;
             this.tutors = tutors;
+            this.courses = courses;
             this.unreadNotifications = unreadNotifications;
             this.syncedFromApi = syncedFromApi;
         }
@@ -376,11 +447,70 @@ public final class HomeModels {
     }
 
     @NonNull
+    public static List<HomeCourseItem> mapCoursesFromApi(@Nullable List<FeaturedCourseDto> dtos) {
+        if (dtos == null || dtos.isEmpty()) {
+            return defaultCourses();
+        }
+        List<HomeCourseItem> items = new ArrayList<>();
+        for (FeaturedCourseDto dto : dtos) {
+            if (dto == null || dto.duongDanSlug == null || dto.duongDanSlug.trim().isEmpty()) {
+                continue;
+            }
+            BigDecimal current = dto.giaHienTai != null ? dto.giaHienTai : dto.giaGoc;
+            String priceText = (current == null || current.compareTo(BigDecimal.ZERO) <= 0)
+                    ? "Miễn phí"
+                    : formatVnd(current);
+            String originalPrice = null;
+            if (dto.giaGoc != null && current != null && dto.giaGoc.compareTo(current) > 0) {
+                originalPrice = formatVnd(dto.giaGoc);
+            }
+            items.add(new HomeCourseItem(
+                    dto.id,
+                    dto.duongDanSlug.trim(),
+                    safeText(dto.tieuDe, "Khóa học StudyWithMe"),
+                    safeText(dto.tenGiangVien, "Giảng viên StudyWithMe"),
+                    dto.anhDaiDien,
+                    priceText,
+                    originalPrice,
+                    Math.max(0, dto.soHocVien)
+            ));
+        }
+        return items.isEmpty() ? defaultCourses() : items;
+    }
+
+    @NonNull
+    public static List<HomeCourseItem> defaultCourses() {
+        return Arrays.asList(
+                new HomeCourseItem(
+                        162L,
+                        "chinh-phuc-diem-9-mon-toan-thpt",
+                        "Chinh Phục Điểm 9+ Môn Toán THPT Quốc Gia",
+                        "Thầy Hoàng Văn Nam",
+                        null,
+                        "899.000đ",
+                        "1.500.000đ",
+                        1240
+                ),
+                new HomeCourseItem(
+                        163L,
+                        "but-pha-ielts-academic-7-0-toan-dien",
+                        "Bứt Phá IELTS Academic 7.0+ 4 Kỹ Năng Toàn Diện",
+                        "Cô Mai Anh",
+                        null,
+                        "1.650.000đ",
+                        "2.400.000đ",
+                        980
+                )
+        );
+    }
+
+    @NonNull
     public static HomeUiData defaultUiData() {
         return new HomeUiData(
                 null,
                 defaultCategories(),
                 defaultTutors(),
+                defaultCourses(),
                 0L,
                 false
         );

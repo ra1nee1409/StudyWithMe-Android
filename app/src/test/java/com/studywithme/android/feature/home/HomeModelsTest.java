@@ -15,6 +15,7 @@ import org.junit.Test;
 
 import java.lang.reflect.Type;
 import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -24,12 +25,14 @@ public class HomeModelsTest {
     @Test
     public void formatVnd_formatsPositiveAndFallback() {
         assertEquals("160.000đ", HomeModels.formatVnd(new BigDecimal("160000")));
+        assertEquals("1.500.000đ", HomeModels.formatVnd(new BigDecimal("1500000")));
         assertEquals("Liên hệ", HomeModels.formatVnd(BigDecimal.ZERO));
+        assertEquals("Liên hệ", HomeModels.formatVnd(new BigDecimal("-100")));
         assertEquals("Liên hệ", HomeModels.formatVnd(null));
     }
 
     @Test
-    public void mapTutorsFromApi_mapsFieldsAndPrices() {
+    public void mapTutorsFromApi_mapsFieldsPricesAndFallbacks() {
         HomeModels.FeaturedTutorDto dto = new HomeModels.FeaturedTutorDto();
         dto.id = 10L;
         dto.hoTen = "ThS. Nguyễn An";
@@ -49,15 +52,59 @@ public class HomeModelsTest {
         assertEquals("Luyện thi vào 10", item.secondaryTag);
         assertEquals("200.000đ", item.priceText);
         assertTrue(item.showUnitSuffix);
+
+        // Missing fee falls back to "Liên hệ" without /buổi suffix
+        List<HomeModels.HomeTutorItem> noFee = HomeModels.mapTutorsFromApi(
+                Collections.singletonList(dto),
+                Collections.emptyMap()
+        );
+        assertEquals("Liên hệ", noFee.get(0).priceText);
+        assertFalse(noFee.get(0).showUnitSuffix);
     }
 
     @Test
-    public void filterTutors_filtersBySearchAndTag() {
+    public void mapCoursesFromApi_handlesDiscountFreeAndInvalidEntries() {
+        HomeModels.FeaturedCourseDto paid = new HomeModels.FeaturedCourseDto();
+        paid.id = 162L;
+        paid.tieuDe = "Toán THPT 9+";
+        paid.duongDanSlug = "toan-thpt-9";
+        paid.tenGiangVien = "Thầy Nam";
+        paid.giaGoc = new BigDecimal("1500000");
+        paid.giaHienTai = new BigDecimal("899000");
+        paid.soHocVien = 1240;
+
+        HomeModels.FeaturedCourseDto free = new HomeModels.FeaturedCourseDto();
+        free.id = 163L;
+        free.tieuDe = "Khóa miễn phí";
+        free.duongDanSlug = "khoa-mien-phi";
+        free.giaGoc = BigDecimal.ZERO;
+        free.giaHienTai = BigDecimal.ZERO;
+        free.soHocVien = -5;
+
+        HomeModels.FeaturedCourseDto missingSlug = new HomeModels.FeaturedCourseDto();
+        missingSlug.id = 164L;
+        missingSlug.tieuDe = "Invalid";
+
+        List<HomeModels.HomeCourseItem> mapped = HomeModels.mapCoursesFromApi(
+                Arrays.asList(paid, free, missingSlug)
+        );
+        assertEquals(2, mapped.size());
+        assertEquals("899.000đ", mapped.get(0).priceText);
+        assertEquals("1.500.000đ", mapped.get(0).originalPriceText);
+        assertEquals("Miễn phí", mapped.get(1).priceText);
+        assertNull(mapped.get(1).originalPriceText);
+        assertEquals(0, mapped.get(1).studentCount);
+    }
+
+    @Test
+    public void filterTutors_filtersBySearchTagAndCombined() {
         List<HomeModels.HomeTutorItem> all = HomeModels.defaultTutors();
 
         assertEquals(3, HomeModels.filterTutors(all, "", "Tất cả").size());
         assertEquals(1, HomeModels.filterTutors(all, "", "IELTS 6.5+").size());
         assertEquals("Thầy Trần Hoàng", HomeModels.filterTutors(all, "IELTS", "Tất cả").get(0).name);
+        assertEquals(1, HomeModels.filterTutors(all, "toán", "Toán 9 ôn thi vào 10").size());
+        assertTrue(HomeModels.filterTutors(all, "toán", "IELTS 6.5+").isEmpty());
         assertTrue(HomeModels.filterTutors(all, "không tồn tại", "Tất cả").isEmpty());
     }
 

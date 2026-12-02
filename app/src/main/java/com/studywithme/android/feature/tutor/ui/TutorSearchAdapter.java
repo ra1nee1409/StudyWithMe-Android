@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.studywithme.android.R;
+import com.studywithme.android.core.ui.NetworkImageLoader;
 import com.studywithme.android.databinding.ItemTutorSearchCardBinding;
 
 import java.util.ArrayList;
@@ -52,12 +53,26 @@ public class TutorSearchAdapter
         public final String priceText;
         public final int priceValue;
         public final String subjectKey;
+        @Nullable
+        public final String avatarUrl;
 
         public TutorCardModel(
                 long id, String cornerBadge, boolean warmBadge, String name, String university,
                 double rating, String ratingMeta, String tag1, String tag2, String tag3,
                 String studentsCount, String outcomeLabel, String outcomeValue, String nextSlot,
                 String priceLabel, String priceText, int priceValue, String subjectKey
+        ) {
+            this(id, cornerBadge, warmBadge, name, university, rating, ratingMeta, tag1, tag2, tag3,
+                    studentsCount, outcomeLabel, outcomeValue, nextSlot, priceLabel, priceText,
+                    priceValue, subjectKey, null);
+        }
+
+        public TutorCardModel(
+                long id, String cornerBadge, boolean warmBadge, String name, String university,
+                double rating, String ratingMeta, String tag1, String tag2, String tag3,
+                String studentsCount, String outcomeLabel, String outcomeValue, String nextSlot,
+                String priceLabel, String priceText, int priceValue, String subjectKey,
+                @Nullable String avatarUrl
         ) {
             this.id = id;
             this.cornerBadge = cornerBadge;
@@ -77,6 +92,7 @@ public class TutorSearchAdapter
             this.priceText = priceText;
             this.priceValue = priceValue;
             this.subjectKey = subjectKey;
+            this.avatarUrl = avatarUrl;
         }
 
         public String searchBlob() {
@@ -147,9 +163,16 @@ public class TutorSearchAdapter
             binding.ivAvatar.setBackgroundColor(ContextCompat.getColor(
                     ctx, item.warmBadge ? R.color.accent_coral_subtle : R.color.accent_cyan_subtle
             ));
-            binding.ivAvatar.setImageTintList(ColorStateList.valueOf(ContextCompat.getColor(
-                    ctx, item.warmBadge ? R.color.tertiary : R.color.primary
-            )));
+            if (item.avatarUrl != null && !item.avatarUrl.trim().isEmpty()) {
+                binding.ivAvatar.setImageTintList(null);
+                binding.ivAvatar.setPadding(0, 0, 0, 0);
+                NetworkImageLoader.load(binding.ivAvatar, item.avatarUrl, R.drawable.ic_person);
+            } else {
+                binding.ivAvatar.setImageResource(R.drawable.ic_person);
+                binding.ivAvatar.setImageTintList(ColorStateList.valueOf(ContextCompat.getColor(
+                        ctx, item.warmBadge ? R.color.tertiary : R.color.primary
+                )));
+            }
 
             binding.tvName.setText(item.name);
             binding.tvUniversity.setText(item.university);

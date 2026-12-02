@@ -11,14 +11,17 @@ import com.google.gson.JsonObject;
 import com.google.gson.reflect.TypeToken;
 import com.studywithme.android.core.network.ApiErrorParser;
 import com.studywithme.android.core.network.ApiResponse;
+import com.studywithme.android.core.network.AuthInterceptor;
 import com.studywithme.android.core.network.PageResponse;
 import com.studywithme.android.feature.auth.data.AuthDtos;
 
 import org.junit.Test;
 
+import java.io.IOException;
 import java.lang.reflect.Type;
 import java.net.ConnectException;
 import java.net.SocketTimeoutException;
+import java.net.UnknownHostException;
 
 public class AuthLogicTest {
 
@@ -41,10 +44,14 @@ public class AuthLogicTest {
         assertEquals("pass123", regJson.get("matKhau").getAsString());
         assertEquals("0987654321", regJson.get("soDienThoai").getAsString());
         assertFalse(regJson.get("dangKyLamGiangVien").getAsBoolean());
+
+        // Blank optional phone must serialize as null/absent rather than empty string
+        AuthDtos.RegisterRequest noPhoneReq = new AuthDtos.RegisterRequest("An", "a@b.vn", "123456", "   ");
+        assertNull(noPhoneReq.soDienThoai);
     }
 
     @Test
-    public void authData_deserializesSpringBootJwtAuthResponse() {
+    public void authData_deserializesSpringBootJwtAuthResponseAndRoleFallback() {
         String payload = "{"
                 + "\"thanhCong\":true,"
                 + "\"thongBao\":\"Đăng nhập thành công\","
@@ -65,10 +72,24 @@ public class AuthLogicTest {
         assertEquals("42", res.getData().getUserIdAsString());
         assertEquals("Nguyễn Minh Anh", res.getData().hoTen);
         assertEquals("ROLE_HOC_VIEN", res.getData().getPrimaryRole());
+
+        AuthDtos.AuthData emptyRoles = new AuthDtos.AuthData();
+        assertEquals("ROLE_HOC_VIEN", emptyRoles.getPrimaryRole());
+        assertNull(emptyRoles.getUserIdAsString());
     }
 
     @Test
-    public void pageResponse_deserializesSpringDataPage() {
+    public void authInterceptor_distinguishesPublicAuthPathsFromProtectedEndpoints() {
+        assertTrue(AuthInterceptor.isPublicAuthPath("/api/auth/dang-nhap"));
+        assertTrue(AuthInterceptor.isPublicAuthPath("/api/auth/dang-ky"));
+        assertTrue(AuthInterceptor.isPublicAuthPath("/api/auth/check-email"));
+        assertFalse(AuthInterceptor.isPublicAuthPath("/api/auth/me"));
+        assertFalse(AuthInterceptor.isPublicAuthPath("/api/hoc-vien/dat-lich-1k1"));
+        assertFalse(AuthInterceptor.isPublicAuthPath(null));
+    }
+
+    @Test
+    public void pageResponse_deserializesSpringDataPageAndNullSafeContent() {
         String json = "{\"content\":[\"a\",\"b\"],\"totalElements\":12,\"totalPages\":2,\"number\":0,\"size\":10,\"first\":true,\"last\":false}";
         Type type = new TypeToken<PageResponse<String>>() {}.getType();
         PageResponse<String> page = gson.fromJson(json, type);
@@ -78,6 +99,10 @@ public class AuthLogicTest {
         assertEquals(2, page.getTotalPages());
         assertTrue(page.isFirst());
         assertFalse(page.isLast());
+
+        PageResponse<String> emptyPage = gson.fromJson("{}", type);
+        assertNotNull(emptyPage.getContent());
+        assertTrue(emptyPage.getContent().isEmpty());
     }
 
     @Test
@@ -90,23 +115,35 @@ public class AuthLogicTest {
                 "Bad request",
                 ApiErrorParser.parseErrorJson("{\"success\":false,\"message\":\"Bad request\"}")
         );
+        assertEquals(
+                "Forbidden",
+                ApiErrorParser.parseErrorJson("{\"error\":\"Forbidden\"}")
+        );
         assertNull(ApiErrorParser.parseErrorJson("not-json"));
+        assertNull(ApiErrorParser.parseErrorJson("  "));
         assertTrue(ApiErrorParser.fromThrowable(new ConnectException("refused")).contains("Không thể kết nối"));
+        assertTrue(ApiErrorParser.fromThrowable(new UnknownHostException("host")).contains("Không thể kết nối"));
         assertTrue(ApiErrorParser.fromThrowable(new SocketTimeoutException("timeout")).contains("quá thời gian"));
+        assertTrue(ApiErrorParser.fromThrowable(new IOException("broken")).contains("mạng"));
     }
 
     @Test
-    public void validateLoginAndRegister_enforceWebConstraints() {
+    public void validateLoginAndRegister_enforceAllBoundaryConstraints() {
         assertNotNull(AuthDtos.validateLogin("", "123456"));
         assertNotNull(AuthDtos.validateLogin("invalid-email", "123456"));
+        assertNotNull(AuthDtos.validateLogin("a_very_long_email_address_exceeding_fifty_chars@example.com", "123456"));
         assertNotNull(AuthDtos.validateLogin("user@test.com", ""));
+        assertNotNull(AuthDtos.validateLogin("user@test.com", "123456789012345678901234567890123")); // 33 chars
         assertNull(AuthDtos.validateLogin("user@test.com", "123456"));
 
+        assertNotNull(AuthDtos.validateRegister("   ", "user@test.com", "", "123456", "123456"));
         assertNotNull(AuthDtos.validateRegister("A", "user@test.com", "", "123456", "123456"));
         assertNotNull(AuthDtos.validateRegister("Minh Anh", "user@test.com", "12345", "123456", "123456"));
+        assertNotNull(AuthDtos.validateRegister("Minh Anh", "user@test.com", "098765432109", "123456", "123456")); // 12 digits
         assertNotNull(AuthDtos.validateRegister("Minh Anh", "user@test.com", "", "12345", "12345"));
         assertNotNull(AuthDtos.validateRegister("Minh Anh", "user@test.com", "", "123456", "654321"));
         assertNull(AuthDtos.validateRegister("Minh Anh", "user@test.com", "", "123456", "123456"));
         assertNull(AuthDtos.validateRegister("Minh Anh", "user@test.com", "0987654321", "123456", "123456"));
+        assertNull(AuthDtos.validateRegister("Minh Anh", "user@test.com", "01234567890", "123456", "123456")); // 11 digits
     }
 }

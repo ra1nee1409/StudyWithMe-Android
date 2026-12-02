@@ -18,7 +18,7 @@ public interface HomeApi {
     Call<ApiResponse<List<HomeModels.BannerDto>>> getBanners();
 
     @GET("api/public/khoa-hoc/noi-bat")
-    Call<ApiResponse<List<Map<String, Object>>>> getFeaturedCourses();
+    Call<ApiResponse<List<HomeModels.FeaturedCourseDto>>> getFeaturedCourses();
 
     @GET("api/public/danh-muc/noi-bat")
     Call<ApiResponse<List<HomeModels.CategoryDto>>> getFeaturedCategories();

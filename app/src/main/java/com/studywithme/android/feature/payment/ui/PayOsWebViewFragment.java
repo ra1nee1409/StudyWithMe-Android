@@ -1,20 +1,38 @@
 package com.studywithme.android.feature.payment.ui;
 
+import android.annotation.SuppressLint;
+import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
+import com.studywithme.android.R;
+import com.studywithme.android.core.network.ApiErrorParser;
+import com.studywithme.android.core.network.ApiResponse;
+import com.studywithme.android.core.ui.components.UiComponentHelper;
 import com.studywithme.android.databinding.FragmentPayosWebviewBinding;
+import com.studywithme.android.feature.payment.data.PaymentDtos;
+import com.studywithme.android.feature.payment.data.PaymentRepository;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class PayOsWebViewFragment extends Fragment {
 
     private FragmentPayosWebviewBinding binding;
+    private PaymentRepository repository;
+    private long orderCode = 0L;
 
     @Nullable
     @Override
@@ -27,16 +45,154 @@ public class PayOsWebViewFragment extends Fragment {
         return binding.getRoot();
     }
 
+    @SuppressLint("SetJavaScriptEnabled")
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        binding.webViewPayOs.setWebViewClient(new WebViewClient());
-        binding.webViewPayOs.getSettings().setJavaScriptEnabled(true);
+        repository = new PaymentRepository(requireContext());
+
+        String checkoutUrl = "";
+        Bundle args = getArguments();
+        if (args != null) {
+            checkoutUrl = args.getString("checkoutUrl", "");
+            orderCode = args.getLong("orderCode", 0L);
+        }
+        if (orderCode <= 0L) {
+            Long parsed = PaymentDtos.extractOrderCodeFromUrl(checkoutUrl);
+            if (parsed != null) {
+                orderCode = parsed;
+            }
+        }
+
+        WebSettings settings = binding.webViewPayOs.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setLoadWithOverviewMode(true);
+        settings.setUseWideViewPort(true);
+
+        binding.webViewPayOs.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                if (binding != null) {
+                    binding.progressPayOsWeb.setVisibility(View.VISIBLE);
+                }
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                if (binding != null) {
+                    binding.progressPayOsWeb.setVisibility(View.GONE);
+                }
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                String url = request != null && request.getUrl() != null ? request.getUrl().toString() : "";
+                return handleCallbackUrl(url);
+            }
+        });
+
+        binding.btnCheckPayOsStatus.setOnClickListener(v -> checkPaymentStatus());
+
+        if (!checkoutUrl.isEmpty()) {
+            // Map localhost callback links to emulator loopback so WebView stays reachable
+            String resolved = checkoutUrl
+                    .replace("http://localhost:8080", "http://10.0.2.2:8080")
+                    .replace("http://127.0.0.1:8080", "http://10.0.2.2:8080");
+            if (PaymentDtos.isSafeHttpUrl(resolved)) {
+                binding.webViewPayOs.loadUrl(resolved);
+            } else {
+                showBanner("Đường dẫn thanh toán không hợp lệ.", true);
+            }
+        } else {
+            showBanner("Không có liên kết thanh toán PayOS.", true);
+        }
+    }
+
+    private boolean handleCallbackUrl(@NonNull String url) {
+        if (url.contains("/payment/payos-callback")) {
+            Long codeFromUrl = PaymentDtos.extractOrderCodeFromUrl(url);
+            if (codeFromUrl != null && codeFromUrl > 0L) {
+                orderCode = codeFromUrl;
+            }
+            checkPaymentStatus();
+            return true;
+        }
+        if (url.contains("cancel=true")) {
+            showBanner("Bạn đã hủy phiên thanh toán VietQR PayOS.", true);
+            return true;
+        }
+        return false;
+    }
+
+    private void checkPaymentStatus() {
+        if (binding == null) {
+            return;
+        }
+        if (orderCode <= 0L) {
+            UiComponentHelper.showToastMessage(binding.getRoot(), "Chưa có mã đơn hàng PayOS để kiểm tra");
+            return;
+        }
+        binding.btnCheckPayOsStatus.setEnabled(false);
+        binding.progressPayOsWeb.setVisibility(View.VISIBLE);
+
+        repository.checkOrderStatus(orderCode).enqueue(new Callback<ApiResponse<PaymentDtos.PaymentResultDto>>() {
+            @Override
+            public void onResponse(
+                    @NonNull Call<ApiResponse<PaymentDtos.PaymentResultDto>> call,
+                    @NonNull Response<ApiResponse<PaymentDtos.PaymentResultDto>> response
+            ) {
+                if (binding == null) {
+                    return;
+                }
+                binding.btnCheckPayOsStatus.setEnabled(true);
+                binding.progressPayOsWeb.setVisibility(View.GONE);
+                ApiResponse<PaymentDtos.PaymentResultDto> body = response.body();
+                if (response.isSuccessful() && body != null && body.isSuccess() && body.getData() != null
+                        && body.getData().thanhCong) {
+                    String msg = body.getData().thongDiep != null
+                            ? body.getData().thongDiep
+                            : "Thanh toán thành công! Khóa học/ca học đã được kích hoạt.";
+                    showBanner(msg, false);
+                    UiComponentHelper.showToastMessage(binding.getRoot(), msg);
+                } else {
+                    String err = ApiErrorParser.fromResponse(response, "Giao dịch đang chờ xác nhận hoặc chưa hoàn tất.");
+                    showBanner(err, true);
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<ApiResponse<PaymentDtos.PaymentResultDto>> call, @NonNull Throwable t) {
+                if (binding != null) {
+                    binding.btnCheckPayOsStatus.setEnabled(true);
+                    binding.progressPayOsWeb.setVisibility(View.GONE);
+                    showBanner(ApiErrorParser.fromThrowable(t), true);
+                }
+            }
+        });
+    }
+
+    private void showBanner(@NonNull String message, boolean isError) {
+        if (binding == null) {
+            return;
+        }
+        binding.tvPayOsResultBanner.setVisibility(View.VISIBLE);
+        binding.tvPayOsResultBanner.setText(message);
+        binding.tvPayOsResultBanner.setBackgroundColor(ContextCompat.getColor(
+                requireContext(), isError ? R.color.error_container : R.color.accent_cyan_subtle
+        ));
+        binding.tvPayOsResultBanner.setTextColor(ContextCompat.getColor(
+                requireContext(), isError ? R.color.on_error_container : R.color.primary
+        ));
     }
 
     @Override
     public void onDestroyView() {
+        if (binding != null) {
+            binding.webViewPayOs.stopLoading();
+            binding.webViewPayOs.destroy();
+            binding = null;
+        }
         super.onDestroyView();
-        binding = null;
     }
 }

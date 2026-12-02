@@ -201,6 +201,7 @@
                     </LinearLayout>
 
                     <TextView
+                        android:id="@+id/tvProfileOrderCount"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:background="@drawable/bg_pill_chip"
@@ -208,7 +209,7 @@
                         android:fontFamily="sans-serif-medium"
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="5dp"
-                        android:text="1.250 Xu ›"
+                        android:text="0 đơn hàng ›"
                         android:textColor="@color/primary"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -253,7 +254,7 @@
                         android:layout_weight="1"
                         android:fontFamily="sans-serif-medium"
                         android:letterSpacing="0.03"
-                        android:text="VÍ HỌC TẬP THÔNG MINH"
+                        android:text="THỐNG KÊ HỌC TẬP"
                         android:textColor="@color/white_90"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -265,7 +266,7 @@
                         android:backgroundTint="@color/white_15"
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="3dp"
-                        android:text="GÓI TẬP TRUNG"
+                        android:text="HỌC VIÊN"
                         android:textColor="@color/white"
                         android:textSize="9sp"
                         android:textStyle="bold" />
@@ -292,16 +293,17 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Buổi học còn lại"
+                            android:text="Ca học 1-kèm-1"
                             android:textColor="@color/white_85"
                             android:textSize="10sp" />
 
                         <TextView
+                            android:id="@+id/tvStatBookingsCount"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
                             android:fontFamily="sans-serif-medium"
-                            android:text="15 buổi (1-1)"
+                            android:text="0 ca học"
                             android:textColor="@color/white"
                             android:textSize="16sp"
                             android:textStyle="bold" />
@@ -320,16 +322,17 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Số dư xu ưu đãi"
+                            android:text="Khóa học đã ghi danh"
                             android:textColor="@color/white_85"
                             android:textSize="10sp" />
 
                         <TextView
+                            android:id="@+id/tvStatCoursesCount"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
                             android:fontFamily="sans-serif-medium"
-                            android:text="250.000 đ"
+                            android:text="0 khóa học"
                             android:textColor="@color/white"
                             android:textSize="16sp"
                             android:textStyle="bold" />

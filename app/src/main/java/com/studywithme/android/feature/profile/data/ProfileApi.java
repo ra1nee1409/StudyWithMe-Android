@@ -2,24 +2,23 @@ package com.studywithme.android.feature.profile.data;
 
 import com.studywithme.android.core.network.ApiResponse;
 
-import java.util.Map;
-
 import retrofit2.Call;
 import retrofit2.http.Body;
 import retrofit2.http.GET;
+import retrofit2.http.POST;
 import retrofit2.http.PUT;
 
 /**
- * Retrofit endpoints for /api/profile/**
+ * Retrofit endpoints matching StudyWithMe Spring Boot ProfileApiController (/api/profile/**).
  */
 public interface ProfileApi {
 
-    @GET("api/profile")
-    Call<ApiResponse<Map<String, Object>>> getProfile();
+    @GET("api/profile/me")
+    Call<ApiResponse<ProfileDtos.ProfileDto>> getProfile();
 
-    @PUT("api/profile")
-    Call<ApiResponse<Map<String, Object>>> updateProfile(@Body Map<String, Object> body);
+    @PUT("api/profile/cap-nhat")
+    Call<ApiResponse<String>> updateProfile(@Body ProfileDtos.UpdateProfileRequest body);
 
-    @PUT("api/profile/change-password")
-    Call<ApiResponse<Void>> changePassword(@Body Map<String, Object> body);
+    @POST("api/profile/doi-mat-khau")
+    Call<ApiResponse<String>> changePassword(@Body ProfileDtos.ChangePasswordRequest body);
 }

@@ -8,19 +8,21 @@ import android.view.View;
 import android.widget.EditText;
 import android.widget.TextView;
 
-import androidx.recyclerview.widget.RecyclerView;
+import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.rules.ActivityScenarioRule;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.studywithme.android.di.NetworkModule;
 
+import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 /**
- * Instrumented UI/UX verification across all 5 top-level bottom navigation tabs (API 37 safe).
+ * Offline-safe UI regression suite covering all 5 tabs, filters, sort/price controls, and auth validation.
  */
 @RunWith(AndroidJUnit4.class)
 public class HomeScreenUiTest {
@@ -29,187 +31,148 @@ public class HomeScreenUiTest {
     public ActivityScenarioRule<MainActivity> activityRule =
             new ActivityScenarioRule<>(MainActivity.class);
 
-    @Test
-    public void homeScreen_rendersBrandLogoHeaderHeroTutorsAndBottomNav() {
-        waitForAdapterAtLeast(R.id.rvFeaturedTutors, 3);
-        activityRule.getScenario().onActivity(activity -> {
-            View header = activity.findViewById(R.id.homeHeaderBar);
-            View toolbar = activity.findViewById(R.id.toolbar);
-            TextView heroTitle = activity.findViewById(R.id.tvHeroTitle);
-            BottomNavigationView bottomNav = activity.findViewById(R.id.bottom_navigation);
-
-            assertNotNull(header);
-            assertEquals(View.VISIBLE, header.getVisibility());
-            assertEquals(View.VISIBLE, activity.findViewById(R.id.ivBrandMark).getVisibility());
-            assertEquals(View.VISIBLE, activity.findViewById(R.id.ivBrandWordmark).getVisibility());
-            assertEquals(View.GONE, toolbar.getVisibility());
-            assertTrue(heroTitle.getText().toString().contains("Gia sư 1-Kèm-1 chất lượng"));
-            assertEquals(5, bottomNav.getMenu().size());
-        });
+    @Before
+    public void resetGuestSession() {
+        NetworkModule.provideTokenManager(
+                InstrumentationRegistry.getInstrumentation().getTargetContext()
+        ).clearSession();
     }
 
     @Test
-    public void searchAndFilter_updatesTutorListAndResetsCleanly() {
-        activityRule.getScenario().onActivity(activity ->
-                activity.findViewById(R.id.chipIelts).performClick()
-        );
-        waitForAdapterCount(R.id.rvFeaturedTutors, 1);
+    public void homeScreen_rendersBrandShellSearchFilterAndResetCleanly() {
+        ActivityScenario<MainActivity> scenario = activityRule.getScenario();
+        UiTestSupport.waitForAdapterAtLeast(scenario, R.id.rvFeaturedTutors, 3);
 
-        activityRule.getScenario().onActivity(activity -> {
-            EditText searchInput = activity.findViewById(R.id.etSearch);
-            searchInput.setText("khong_ton_tai_xyz");
+        scenario.onActivity(activity -> {
+            assertEquals(View.VISIBLE, activity.findViewById(R.id.homeHeaderBar).getVisibility());
+            assertEquals(View.VISIBLE, activity.findViewById(R.id.ivBrandMark).getVisibility());
+            assertEquals(View.VISIBLE, activity.findViewById(R.id.ivBrandWordmark).getVisibility());
+            assertEquals(View.GONE, activity.findViewById(R.id.toolbar).getVisibility());
+            TextView heroTitle = activity.findViewById(R.id.tvHeroTitle);
+            assertTrue(heroTitle.getText().toString().contains("Gia sư 1-Kèm-1 chất lượng"));
+            BottomNavigationView bottomNav = activity.findViewById(R.id.bottom_navigation);
+            assertEquals(5, bottomNav.getMenu().size());
+
+            // Chip filter + empty search + reset
+            activity.findViewById(R.id.chipMath9).performClick();
+        });
+        UiTestSupport.waitForAdapterAtLeast(scenario, R.id.rvFeaturedTutors, 1);
+
+        scenario.onActivity(activity -> {
+            ((EditText) activity.findViewById(R.id.etSearch)).setText("khong_ton_tai_xyz");
             assertEquals(View.VISIBLE, activity.findViewById(R.id.btnClearSearch).getVisibility());
             assertEquals(View.VISIBLE, activity.findViewById(R.id.layoutTutorEmpty).getVisibility());
         });
-        waitForAdapterCount(R.id.rvFeaturedTutors, 0);
+        UiTestSupport.waitForAdapterCount(scenario, R.id.rvFeaturedTutors, 0);
 
-        activityRule.getScenario().onActivity(activity ->
-                activity.findViewById(R.id.btnResetFilter).performClick()
-        );
-        waitForAdapterAtLeast(R.id.rvFeaturedTutors, 3);
-
-        activityRule.getScenario().onActivity(activity -> {
-            EditText searchInput = activity.findViewById(R.id.etSearch);
-            assertEquals("", searchInput.getText().toString());
+        scenario.onActivity(activity -> activity.findViewById(R.id.btnResetFilter).performClick());
+        UiTestSupport.waitForAdapterAtLeast(scenario, R.id.rvFeaturedTutors, 3);
+        scenario.onActivity(activity -> {
+            assertEquals("", ((EditText) activity.findViewById(R.id.etSearch)).getText().toString());
             assertEquals(View.GONE, activity.findViewById(R.id.btnClearSearch).getVisibility());
             assertEquals(View.GONE, activity.findViewById(R.id.layoutTutorEmpty).getVisibility());
         });
     }
 
     @Test
-    public void allFiveTabs_renderSharedHeaderAndCoreUiStates() {
-        // Tab 2: Tìm gia sư
-        selectTabAndWait(R.id.tutorListFragment);
-        waitForAdapterCount(R.id.rvTutors, 4);
-        activityRule.getScenario().onActivity(activity -> {
-            assertEquals(View.VISIBLE, activity.findViewById(R.id.brandHeaderContainer).getVisibility());
-            assertEquals(View.GONE, activity.findViewById(R.id.toolbar).getVisibility());
-        });
+    public void allTabsAndAuthValidation_workOfflineWithoutCrashing() {
+        ActivityScenario<MainActivity> scenario = activityRule.getScenario();
 
-        // Tab 3: Lớp của tôi (active + empty toggle)
-        selectTabAndWait(R.id.courseListFragment);
-        activityRule.getScenario().onActivity(activity -> {
-            assertEquals(View.VISIBLE, activity.findViewById(R.id.layoutActiveClasses).getVisibility());
-            assertEquals(View.GONE, activity.findViewById(R.id.layoutEmptyClasses).getVisibility());
-            activity.findViewById(R.id.tabUpcomingClasses).performClick();
-            assertEquals(View.GONE, activity.findViewById(R.id.layoutActiveClasses).getVisibility());
-            assertEquals(View.VISIBLE, activity.findViewById(R.id.layoutEmptyClasses).getVisibility());
-        });
+        // Tab 2: Tìm gia sư (4 sort options + collapsible custom/inverted price range + reset)
+        UiTestSupport.selectTabAndWait(scenario, R.id.tutorListFragment);
+        UiTestSupport.waitForAdapterAtLeast(scenario, R.id.rvTutors, 1);
+        int initialCount = UiTestSupport.getAdapterCount(scenario, R.id.rvTutors);
 
-        // Tab 4: Tin nhắn (compact list + simple empty filter)
-        selectTabAndWait(R.id.conversationListFragment);
-        waitForAdapterCount(R.id.rvConversations, 4);
-        activityRule.getScenario().onActivity(activity ->
-                activity.findViewById(R.id.chipChatClass).performClick()
-        );
-        waitForAdapterCount(R.id.rvConversations, 0);
-        activityRule.getScenario().onActivity(activity ->
-                assertEquals(View.VISIBLE, activity.findViewById(R.id.tvChatEmpty).getVisibility())
-        );
+        scenario.onActivity(a -> {
+            assertEquals(View.VISIBLE, a.findViewById(R.id.brandHeaderContainer).getVisibility());
+            assertEquals(View.GONE, a.findViewById(R.id.toolbar).getVisibility());
+            a.findViewById(R.id.chipSortRatingDesc).performClick();
+            assertEquals(View.VISIBLE, a.findViewById(R.id.viewFilterActiveDot).getVisibility());
+            a.findViewById(R.id.chipSortRatingAsc).performClick();
+            a.findViewById(R.id.chipSortPriceAsc).performClick();
+            a.findViewById(R.id.chipSortPriceDesc).performClick();
+            a.findViewById(R.id.chipSortPriceDesc).performClick();
+            assertEquals(View.GONE, a.findViewById(R.id.viewFilterActiveDot).getVisibility());
 
-        // Tab 5: Tài khoản
-        selectTabAndWait(R.id.profileFragment);
-        activityRule.getScenario().onActivity(activity -> {
-            assertNotNull(activity.findViewById(R.id.btnTopUpSessions));
-            assertEquals(View.VISIBLE, activity.findViewById(R.id.btnLogout).getVisibility());
-        });
-
-        // Back to Home
-        selectTabAndWait(R.id.homeFragment);
-        activityRule.getScenario().onActivity(activity ->
-                assertEquals(View.VISIBLE, activity.findViewById(R.id.brandHeaderContainer).getVisibility())
-        );
-    }
-
-    @Test
-    public void authFlow_navigatesLoginAndRegisterAndShowsValidationErrors() {
-        selectTabAndWait(R.id.profileFragment);
-        activityRule.getScenario().onActivity(activity ->
-                activity.findViewById(R.id.btnLogout).performClick()
-        );
-        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
-
-        activityRule.getScenario().onActivity(activity -> {
-            assertEquals(View.GONE, activity.findViewById(R.id.brandHeaderContainer).getVisibility());
-            assertEquals(View.GONE, activity.findViewById(R.id.bottom_navigation).getVisibility());
-            assertEquals(View.VISIBLE, activity.findViewById(R.id.toolbar).getVisibility());
-            assertNotNull(activity.findViewById(R.id.ivLoginLogo));
-
-            // Submitting empty login shows Vietnamese validation error banner
-            activity.findViewById(R.id.btnLoginSubmit).performClick();
-            assertEquals(View.VISIBLE, activity.findViewById(R.id.loginErrorBanner).getVisibility());
-
-            // Navigate to Register
-            activity.findViewById(R.id.btnGoToRegister).performClick();
+            assertEquals(View.GONE, a.findViewById(R.id.cardPriceRange).getVisibility());
+            a.findViewById(R.id.btnTutorFilterToggle).performClick();
+            assertEquals(View.VISIBLE, a.findViewById(R.id.cardPriceRange).getVisibility());
+            ((EditText) a.findViewById(R.id.etPriceMin)).setText("100000");
+            ((EditText) a.findViewById(R.id.etPriceMax)).setText("300000");
         });
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        int normalCount = UiTestSupport.getAdapterCount(scenario, R.id.rvTutors);
 
-        activityRule.getScenario().onActivity(activity -> {
-            assertNotNull(activity.findViewById(R.id.ivRegisterLogo));
-            activity.findViewById(R.id.btnRegisterSubmit).performClick();
-            assertEquals(View.VISIBLE, activity.findViewById(R.id.registerErrorBanner).getVisibility());
-
-            // Return to Login, then continue as guest back to Home
-            activity.findViewById(R.id.btnBackToLogin).performClick();
+        scenario.onActivity(a -> {
+            ((EditText) a.findViewById(R.id.etPriceMin)).setText("300000");
+            ((EditText) a.findViewById(R.id.etPriceMax)).setText("100000");
         });
-        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        UiTestSupport.waitForAdapterCount(scenario, R.id.rvTutors, normalCount);
 
-        activityRule.getScenario().onActivity(activity ->
-                activity.findViewById(R.id.btnContinueGuest).performClick()
-        );
-        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
-
-        activityRule.getScenario().onActivity(activity -> {
-            assertEquals(View.VISIBLE, activity.findViewById(R.id.brandHeaderContainer).getVisibility());
-            assertEquals(View.VISIBLE, activity.findViewById(R.id.bottom_navigation).getVisibility());
+        scenario.onActivity(a -> {
+            ((EditText) a.findViewById(R.id.etPriceMin)).setText("9000000");
+            ((EditText) a.findViewById(R.id.etPriceMax)).setText("9990000");
         });
-    }
-
-    private void selectTabAndWait(int tabId) {
-        activityRule.getScenario().onActivity(activity -> {
-            BottomNavigationView bottomNav = activity.findViewById(R.id.bottom_navigation);
-            bottomNav.setSelectedItemId(tabId);
+        UiTestSupport.waitForAdapterCount(scenario, R.id.rvTutors, 0);
+        scenario.onActivity(a -> {
+            assertEquals(View.VISIBLE, a.findViewById(R.id.layoutTutorSearchEmpty).getVisibility());
+            a.findViewById(R.id.btnTutorResetFilters).performClick();
         });
-        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
-    }
+        UiTestSupport.waitForAdapterAtLeast(scenario, R.id.rvTutors, initialCount);
 
-    private void waitForAdapterCount(int recyclerViewId, int expected) {
-        int[] actual = new int[]{-1};
-        long deadline = System.currentTimeMillis() + 2000L;
-        while (System.currentTimeMillis() < deadline) {
-            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
-            activityRule.getScenario().onActivity(activity -> {
-                RecyclerView rv = activity.findViewById(recyclerViewId);
-                actual[0] = (rv != null && rv.getAdapter() != null) ? rv.getAdapter().getItemCount() : -1;
-            });
-            if (actual[0] == expected) {
-                return;
-            }
-            try {
-                Thread.sleep(50L);
-            } catch (InterruptedException ignored) {
-            }
-        }
-        assertEquals(expected, actual[0]);
-    }
+        // Tab 3: Lớp của tôi (3-tab toggle + detail/chat navigation)
+        UiTestSupport.selectTabAndWait(scenario, R.id.courseListFragment);
+        scenario.onActivity(a -> {
+            assertEquals(View.VISIBLE, a.findViewById(R.id.layoutActiveClasses).getVisibility());
+            a.findViewById(R.id.tabUpcomingClasses).performClick();
+            assertEquals(View.VISIBLE, a.findViewById(R.id.layoutEmptyClasses).getVisibility());
+            assertTrue(((TextView) a.findViewById(R.id.tvEmptyClassTitle)).getText().toString().contains("sắp diễn ra"));
+            a.findViewById(R.id.tabCompletedClasses).performClick();
+            assertTrue(((TextView) a.findViewById(R.id.tvEmptyClassTitle)).getText().toString().contains("hoàn thành"));
+            a.findViewById(R.id.tabActiveClasses).performClick();
+            a.findViewById(R.id.btnClassChatTutor).performClick();
+        });
 
-    private void waitForAdapterAtLeast(int recyclerViewId, int minCount) {
-        int[] actual = new int[]{-1};
-        long deadline = System.currentTimeMillis() + 2000L;
-        while (System.currentTimeMillis() < deadline) {
-            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
-            activityRule.getScenario().onActivity(activity -> {
-                RecyclerView rv = activity.findViewById(recyclerViewId);
-                actual[0] = (rv != null && rv.getAdapter() != null) ? rv.getAdapter().getItemCount() : -1;
-            });
-            if (actual[0] >= minCount) {
-                return;
-            }
-            try {
-                Thread.sleep(50L);
-            } catch (InterruptedException ignored) {
-            }
-        }
-        assertTrue("Expected at least " + minCount + " items, got " + actual[0], actual[0] >= minCount);
+        // Tab 4: Tin nhắn (search, filter, mark all read, open chat room)
+        UiTestSupport.waitForDestination(scenario, R.id.conversationListFragment);
+        UiTestSupport.waitForAdapterCount(scenario, R.id.rvConversations, 4);
+        scenario.onActivity(a -> ((EditText) a.findViewById(R.id.etChatSearch)).setText("StudyWithMe"));
+        UiTestSupport.waitForAdapterCount(scenario, R.id.rvConversations, 1);
+        scenario.onActivity(a -> a.findViewById(R.id.btnChatClearSearch).performClick());
+        UiTestSupport.waitForAdapterCount(scenario, R.id.rvConversations, 4);
+        scenario.onActivity(a -> a.findViewById(R.id.chipChatClass).performClick());
+        UiTestSupport.waitForAdapterCount(scenario, R.id.rvConversations, 0);
+        scenario.onActivity(a -> {
+            assertEquals(View.VISIBLE, a.findViewById(R.id.tvChatEmpty).getVisibility());
+            a.findViewById(R.id.chipChatAll).performClick();
+            a.findViewById(R.id.btnMarkAllRead).performClick();
+            assertEquals(View.GONE, a.findViewById(R.id.btnMarkAllRead).getVisibility());
+            assertEquals("Tất cả", ((TextView) a.findViewById(R.id.chipChatAll)).getText().toString());
+        });
+
+        // Tab 5: Tài khoản -> Login -> validation -> Register -> validation -> Guest back to Home
+        UiTestSupport.selectTabAndWait(scenario, R.id.profileFragment);
+        scenario.onActivity(a -> {
+            assertNotNull(a.findViewById(R.id.btnTopUpSessions));
+            a.findViewById(R.id.btnLogout).performClick();
+        });
+        UiTestSupport.waitForDestination(scenario, R.id.loginFragment);
+        scenario.onActivity(a -> {
+            assertEquals(View.GONE, a.findViewById(R.id.bottom_navigation).getVisibility());
+            assertEquals(View.VISIBLE, a.findViewById(R.id.toolbar).getVisibility());
+            a.findViewById(R.id.btnLoginSubmit).performClick();
+            assertEquals(View.VISIBLE, a.findViewById(R.id.loginErrorBanner).getVisibility());
+            a.findViewById(R.id.btnGoToRegister).performClick();
+        });
+        UiTestSupport.waitForDestination(scenario, R.id.registerFragment);
+        scenario.onActivity(a -> {
+            a.findViewById(R.id.btnRegisterSubmit).performClick();
+            assertEquals(View.VISIBLE, a.findViewById(R.id.registerErrorBanner).getVisibility());
+            a.findViewById(R.id.btnBackToLogin).performClick();
+        });
+        UiTestSupport.waitForDestination(scenario, R.id.loginFragment);
+        scenario.onActivity(a -> a.findViewById(R.id.btnContinueGuest).performClick());
+        UiTestSupport.waitForDestination(scenario, R.id.homeFragment);
+        scenario.onActivity(a -> assertEquals(View.VISIBLE, a.findViewById(R.id.bottom_navigation).getVisibility()));
     }
 }

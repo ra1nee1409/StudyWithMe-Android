@@ -134,6 +134,23 @@
                 android:textSize="12sp" />
         </LinearLayout>
 
+        <!-- Live Student Sync Container (visible when logged in) -->
+        <ProgressBar
+            android:id="@+id/progressCourseList"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="12dp"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/layoutLiveSyncContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="vertical"
+            android:visibility="gone" />
+
         <!-- ==================== ACTIVE CLASSES VIEW ==================== -->
         <LinearLayout
             android:id="@+id/layoutActiveClasses"

@@ -21,14 +21,20 @@ public class AuthInterceptor implements Interceptor {
         this.tokenManager = tokenManager;
     }
 
+    public static boolean isPublicAuthPath(@androidx.annotation.Nullable String path) {
+        if (path == null) {
+            return false;
+        }
+        return path.contains("/api/auth/dang-nhap")
+                || path.contains("/api/auth/dang-ky")
+                || path.contains("/api/auth/check-email");
+    }
+
     @NonNull
     @Override
     public Response intercept(@NonNull Chain chain) throws IOException {
         Request originalRequest = chain.request();
-        String path = originalRequest.url().encodedPath();
-        boolean isAuthEndpoint = path.contains("/api/auth/dang-nhap")
-                || path.contains("/api/auth/dang-ky")
-                || path.contains("/api/auth/check-email");
+        boolean isAuthEndpoint = isPublicAuthPath(originalRequest.url().encodedPath());
 
         String token = tokenManager.getAccessToken();
         if (isAuthEndpoint || token == null || token.trim().isEmpty()) {

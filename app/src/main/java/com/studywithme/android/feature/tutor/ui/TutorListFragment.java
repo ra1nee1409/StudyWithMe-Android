@@ -16,6 +16,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.studywithme.android.R;
@@ -29,8 +30,9 @@ import java.util.Locale;
 public class TutorListFragment extends Fragment {
 
     private FragmentTutorListBinding binding;
+    private TutorListViewModel viewModel;
     private TutorSearchAdapter adapter;
-    private final List<TutorSearchAdapter.TutorCardModel> allTutors = TutorSearchAdapter.sampleTutors();
+    private List<TutorSearchAdapter.TutorCardModel> allTutors = TutorSearchAdapter.sampleTutors();
 
     private String selectedSubject = "Tất cả";
     private String searchQuery = "";
@@ -79,6 +81,7 @@ public class TutorListFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        viewModel = new ViewModelProvider(this).get(TutorListViewModel.class);
         adapter = new TutorSearchAdapter(new TutorSearchAdapter.OnTutorCardListener() {
             @Override
             public void onOpenProfile(@NonNull TutorSearchAdapter.TutorCardModel model) {
@@ -91,6 +94,7 @@ public class TutorListFragment extends Fragment {
             public void onBookTrial(@NonNull TutorSearchAdapter.TutorCardModel model) {
                 Bundle args = new Bundle();
                 args.putLong("tutorId", model.id);
+                args.putString("tutorName", model.name);
                 UiComponentHelper.navigateSafely(binding.getRoot(), R.id.action_tutor_list_to_booking, args);
             }
         });
@@ -98,6 +102,13 @@ public class TutorListFragment extends Fragment {
         binding.rvTutors.setAdapter(adapter);
 
         setupSearchAndFilters();
+        viewModel.getTutors().observe(getViewLifecycleOwner(), tutors -> {
+            if (binding == null) {
+                return;
+            }
+            allTutors = (tutors != null && !tutors.isEmpty()) ? tutors : TutorSearchAdapter.sampleTutors();
+            applyFilters();
+        });
         applyFilters();
     }
 

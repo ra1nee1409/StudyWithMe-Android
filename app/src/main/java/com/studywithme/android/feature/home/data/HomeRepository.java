@@ -36,6 +36,8 @@ public class HomeRepository {
         List<HomeModels.HomeCategoryItem> categories = HomeModels.defaultCategories();
         @NonNull
         List<HomeModels.HomeTutorItem> tutors = HomeModels.defaultTutors();
+        @NonNull
+        List<HomeModels.HomeCourseItem> courses = HomeModels.defaultCourses();
         long unreadCount = 0L;
         boolean syncedAny = false;
 
@@ -44,6 +46,7 @@ public class HomeRepository {
                     bannerText,
                     categories,
                     tutors,
+                    courses,
                     unreadCount,
                     syncedAny
             );
@@ -139,6 +142,28 @@ public class HomeRepository {
             @Override
             public void onFailure(@NonNull Call<ApiResponse<List<HomeModels.FeaturedTutorDto>>> call, @NonNull Throwable t) {
                 // Keep default featured tutors when offline.
+            }
+        });
+
+        homeApi.getFeaturedCourses().enqueue(new Callback<ApiResponse<List<HomeModels.FeaturedCourseDto>>>() {
+            @Override
+            public void onResponse(
+                    @NonNull Call<ApiResponse<List<HomeModels.FeaturedCourseDto>>> call,
+                    @NonNull Response<ApiResponse<List<HomeModels.FeaturedCourseDto>>> response
+            ) {
+                List<HomeModels.FeaturedCourseDto> list = extractData(response);
+                if (list != null && !list.isEmpty()) {
+                    synchronized (state) {
+                        state.courses = HomeModels.mapCoursesFromApi(list);
+                        state.syncedAny = true;
+                    }
+                    callback.onUpdated(state.toUiData());
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<ApiResponse<List<HomeModels.FeaturedCourseDto>>> call, @NonNull Throwable t) {
+                // Keep default courses when offline.
             }
         });
 

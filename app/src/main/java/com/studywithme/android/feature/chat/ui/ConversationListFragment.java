@@ -3,6 +3,8 @@ package com.studywithme.android.feature.chat.ui;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
@@ -19,18 +21,33 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.studywithme.android.MainActivity;
 import com.studywithme.android.R;
+import com.studywithme.android.core.network.ApiResponse;
+import com.studywithme.android.core.network.StompChatClient;
+import com.studywithme.android.core.storage.TokenManager;
 import com.studywithme.android.core.ui.components.UiComponentHelper;
 import com.studywithme.android.databinding.FragmentConversationListBinding;
+import com.studywithme.android.di.NetworkModule;
+import com.studywithme.android.feature.chat.data.ChatDtos;
+import com.studywithme.android.feature.chat.data.ChatRepository;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+
 public class ConversationListFragment extends Fragment {
 
     private FragmentConversationListBinding binding;
     private ConversationAdapter adapter;
+    private ChatRepository chatRepository;
+    private TokenManager tokenManager;
+    private StompChatClient stompClient;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+
     private final List<ConversationAdapter.ConversationItem> allConversations =
             ConversationAdapter.sampleConversations();
 
@@ -52,17 +69,136 @@ public class ConversationListFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        chatRepository = new ChatRepository(requireContext());
+        tokenManager = NetworkModule.provideTokenManager(requireContext());
+        stompClient = new StompChatClient(
+                NetworkModule.provideOkHttpClient(requireContext()),
+                tokenManager
+        );
 
         adapter = new ConversationAdapter(item -> {
-            markConversationRead(item.id);
+            markConversationRead(item);
             applyFilters();
-            openChatRoom(item.id);
+            openChatRoom(item);
         });
         binding.rvConversations.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.rvConversations.setAdapter(adapter);
 
         setupInteractions();
         applyFilters();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (binding == null) {
+            return;
+        }
+        if (tokenManager.isLoggedIn()) {
+            loadLiveConversations();
+            connectConversationStomp();
+        } else {
+            allConversations.clear();
+            allConversations.addAll(ConversationAdapter.sampleConversations());
+            applyFilters();
+        }
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        if (stompClient != null) {
+            stompClient.disconnect();
+        }
+    }
+
+    private void loadLiveConversations() {
+        chatRepository.getConversations().enqueue(new Callback<ApiResponse<List<ChatDtos.ConversationDto>>>() {
+            @Override
+            public void onResponse(
+                    @NonNull Call<ApiResponse<List<ChatDtos.ConversationDto>>> call,
+                    @NonNull Response<ApiResponse<List<ChatDtos.ConversationDto>>> response
+            ) {
+                if (binding == null) {
+                    return;
+                }
+                ApiResponse<List<ChatDtos.ConversationDto>> body = response.body();
+                allConversations.clear();
+                if (response.isSuccessful() && body != null && body.isSuccess() && body.getData() != null) {
+                    long seq = 1L;
+                    for (ChatDtos.ConversationDto dto : body.getData()) {
+                        if (dto == null || dto.id == null) {
+                            continue;
+                        }
+                        String name = (dto.tenDoiPhuong != null && !dto.tenDoiPhuong.trim().isEmpty())
+                                ? dto.tenDoiPhuong.trim()
+                                : "Người dùng StudyWithMe";
+                        String lastMsg = (dto.tinNhanCuoi != null && !dto.tinNhanCuoi.trim().isEmpty())
+                                ? dto.tinNhanCuoi.trim()
+                                : "Chưa có tin nhắn";
+                        long peerId = dto.doiPhuongId != null ? dto.doiPhuongId : 0L;
+                        allConversations.add(new ConversationAdapter.ConversationItem(
+                                seq++,
+                                name,
+                                "Gia sư",
+                                "Gia sư",
+                                ChatDtos.shortTimestamp(dto.thoiGianTinNhanCuoi),
+                                lastMsg,
+                                false,
+                                false,
+                                Math.max(0, dto.soTinChuaDoc),
+                                dto.id,
+                                peerId
+                        ));
+                    }
+                    binding.tvChatEmpty.setText("Chưa có cuộc trò chuyện nào. Hãy mở hồ sơ gia sư để bắt đầu nhắn tin!");
+                } else {
+                    binding.tvChatEmpty.setText("Dịch vụ nhắn tin realtime đang tạm ngưng (kiểm tra MongoDB).");
+                }
+                applyFilters();
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<ApiResponse<List<ChatDtos.ConversationDto>>> call, @NonNull Throwable t) {
+                if (binding == null) {
+                    return;
+                }
+                allConversations.clear();
+                binding.tvChatEmpty.setText("Không thể kết nối máy chủ tin nhắn.");
+                applyFilters();
+            }
+        });
+    }
+
+    private void connectConversationStomp() {
+        String uid = tokenManager.getUserId();
+        if (uid == null || uid.trim().isEmpty()) {
+            return;
+        }
+        stompClient.connect(new StompChatClient.Listener() {
+            @Override
+            public void onConnected() {
+                stompClient.subscribe("sub-conv-" + uid, "/topic/users/" + uid + "/conversations");
+            }
+
+            @Override
+            public void onMessage(@NonNull String destination, @NonNull String body) {
+                mainHandler.post(() -> {
+                    if (binding != null && isAdded()) {
+                        loadLiveConversations();
+                    }
+                });
+            }
+
+            @Override
+            public void onError(@NonNull Throwable throwable) {
+                // Silent fallback to REST polling on resume when WebSocket/MongoDB is offline.
+            }
+
+            @Override
+            public void onDisconnected() {
+            }
+        });
     }
 
     private void setupInteractions() {
@@ -107,17 +243,21 @@ public class ConversationListFragment extends Fragment {
 
         binding.btnMarkAllRead.setOnClickListener(v -> {
             for (int i = 0; i < allConversations.size(); i++) {
-                allConversations.set(i, allConversations.get(i).withUnreadCount(0));
+                ConversationAdapter.ConversationItem item = allConversations.get(i);
+                if (item.unreadCount > 0 && item.serverConversationId != null) {
+                    chatRepository.markConversationRead(item.serverConversationId).enqueue(new EmptyCallback<>());
+                }
+                allConversations.set(i, item.withUnreadCount(0));
             }
             applyFilters();
             UiComponentHelper.showToastMessage(binding.getRoot(), "Đã đánh dấu tất cả tin nhắn là đã đọc");
         });
 
-        binding.quickOnline1.setOnClickListener(v -> openChatRoom(1L));
-        binding.quickOnline2.setOnClickListener(v -> openChatRoom(2L));
-        binding.quickOnline3.setOnClickListener(v -> openChatRoom(4L));
-        binding.quickOnline4.setOnClickListener(v -> openChatRoom(3L));
-        binding.btnAskStudyBot.setOnClickListener(v -> openChatRoom(0L));
+        binding.quickOnline1.setOnClickListener(v -> openSimpleRoom(1L, "ThS. Lê Hoàng Yến"));
+        binding.quickOnline2.setOnClickListener(v -> openSimpleRoom(2L, "Thầy Trần Hoàng Nam"));
+        binding.quickOnline3.setOnClickListener(v -> openSimpleRoom(4L, "Cô Lê Thị Thu Hà"));
+        binding.quickOnline4.setOnClickListener(v -> openSimpleRoom(3L, "Cố vấn StudyWithMe"));
+        binding.btnAskStudyBot.setOnClickListener(v -> openSimpleRoom(0L, "Trợ lý StudyWithMe"));
     }
 
     private void selectFilter(@NonNull String filter) {
@@ -126,10 +266,13 @@ public class ConversationListFragment extends Fragment {
         applyFilters();
     }
 
-    private void markConversationRead(long id) {
+    private void markConversationRead(@NonNull ConversationAdapter.ConversationItem clicked) {
+        if (clicked.serverConversationId != null && clicked.unreadCount > 0) {
+            chatRepository.markConversationRead(clicked.serverConversationId).enqueue(new EmptyCallback<>());
+        }
         for (int i = 0; i < allConversations.size(); i++) {
             ConversationAdapter.ConversationItem item = allConversations.get(i);
-            if (item.id == id && item.unreadCount > 0) {
+            if (item.id == clicked.id && item.unreadCount > 0) {
                 allConversations.set(i, item.withUnreadCount(0));
                 break;
             }
@@ -178,18 +321,48 @@ public class ConversationListFragment extends Fragment {
         binding.tvChatEmpty.setVisibility(filtered.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
-    private void openChatRoom(long conversationId) {
+    private void openChatRoom(@NonNull ConversationAdapter.ConversationItem item) {
+        if (binding == null) {
+            return;
+        }
+        Bundle args = new Bundle();
+        args.putLong("conversationId", item.id);
+        if (item.serverConversationId != null) {
+            args.putString("serverConversationId", item.serverConversationId);
+        }
+        if (item.peerUserId > 0L) {
+            args.putLong("targetUserId", item.peerUserId);
+        }
+        args.putString("peerName", item.name);
+        UiComponentHelper.navigateSafely(binding.getRoot(), R.id.action_conversations_to_chat_room, args);
+    }
+
+    private void openSimpleRoom(long conversationId, @NonNull String peerName) {
         if (binding == null) {
             return;
         }
         Bundle args = new Bundle();
         args.putLong("conversationId", conversationId);
+        args.putString("peerName", peerName);
         UiComponentHelper.navigateSafely(binding.getRoot(), R.id.action_conversations_to_chat_room, args);
+    }
+
+    private static class EmptyCallback<T> implements Callback<T> {
+        @Override
+        public void onResponse(@NonNull Call<T> call, @NonNull Response<T> response) {
+        }
+
+        @Override
+        public void onFailure(@NonNull Call<T> call, @NonNull Throwable t) {
+        }
     }
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        if (stompClient != null) {
+            stompClient.disconnect();
+        }
         filterChips = null;
         binding = null;
     }

@@ -36,6 +36,7 @@ public class HomeFragment extends Fragment {
     private FragmentHomeBinding binding;
     private HomeViewModel viewModel;
     private FeaturedTutorAdapter tutorAdapter;
+    private FeaturedCourseAdapter courseAdapter;
     private List<ChipSpec> filterChips;
 
     private static class ChipSpec {
@@ -117,6 +118,20 @@ public class HomeFragment extends Fragment {
                 new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
         );
         binding.rvFeaturedTutors.setAdapter(tutorAdapter);
+
+        courseAdapter = new FeaturedCourseAdapter(course -> {
+            Bundle args = new Bundle();
+            args.putString("courseSlug", course.slug);
+            if (course.id != null) {
+                args.putLong("courseId", course.id);
+            }
+            UiComponentHelper.navigateSafely(binding.getRoot(), R.id.action_home_to_course_detail, args);
+        });
+        binding.rvFeaturedCourses.setLayoutManager(
+                new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
+        );
+        binding.rvFeaturedCourses.setAdapter(courseAdapter);
+        binding.btnCoursesSeeAll.setOnClickListener(v -> switchTab(R.id.courseListFragment));
     }
 
     private void setupSearchAndFilters() {
@@ -224,6 +239,7 @@ public class HomeFragment extends Fragment {
                 ((MainActivity) getActivity()).setUnreadNotificationIndicator(data.unreadNotifications > 0);
             }
             bindCategories(data.categories);
+            courseAdapter.submitList(data.courses);
         });
 
         viewModel.getVisibleTutors().observe(getViewLifecycleOwner(), tutors -> {

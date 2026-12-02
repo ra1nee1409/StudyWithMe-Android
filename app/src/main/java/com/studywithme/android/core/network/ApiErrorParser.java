@@ -3,7 +3,6 @@ package com.studywithme.android.core.network;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -20,8 +19,6 @@ import retrofit2.Response;
  * Extracts user-facing Vietnamese error messages from Spring Boot GlobalExceptionHandler payloads.
  */
 public final class ApiErrorParser {
-
-    private static final Gson GSON = new Gson();
 
     private ApiErrorParser() {
     }
@@ -82,6 +79,9 @@ public final class ApiErrorParser {
         }
         if (t instanceof SocketTimeoutException) {
             return "Kết nối quá thời gian chờ. Vui lòng thử lại.";
+        }
+        if (t instanceof IOException) {
+            return "Lỗi kết nối mạng. Vui lòng kiểm tra đường truyền và thử lại.";
         }
         if (t != null && t.getMessage() != null && !t.getMessage().trim().isEmpty()) {
             return t.getMessage();
