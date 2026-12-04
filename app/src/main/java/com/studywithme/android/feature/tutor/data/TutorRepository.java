@@ -38,7 +38,8 @@ public class TutorRepository {
     }
 
     public void loadPublicTutors(@NonNull TutorsCallback callback) {
-        tutorApi.getTutors(null, null, 0, 30, "moi-nhat")
+        // shortcut: cap initial fan-out at 12 tutors until backend list DTO includes minPrice & nextSlot
+        tutorApi.getTutors(null, null, 0, 12, "moi-nhat")
                 .enqueue(new Callback<ApiResponse<PageResponse<TutorDtos.TutorProfileDto>>>() {
                     @Override
                     public void onResponse(

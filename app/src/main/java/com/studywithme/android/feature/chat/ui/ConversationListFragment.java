@@ -337,12 +337,12 @@ public class ConversationListFragment extends Fragment {
         UiComponentHelper.navigateSafely(binding.getRoot(), R.id.action_conversations_to_chat_room, args);
     }
 
-    private void openSimpleRoom(long conversationId, @NonNull String peerName) {
+    private void openSimpleRoom(long targetUserId, @NonNull String peerName) {
         if (binding == null) {
             return;
         }
         Bundle args = new Bundle();
-        args.putLong("conversationId", conversationId);
+        args.putLong("targetUserId", targetUserId);
         args.putString("peerName", peerName);
         UiComponentHelper.navigateSafely(binding.getRoot(), R.id.action_conversations_to_chat_room, args);
     }
@@ -359,11 +359,12 @@ public class ConversationListFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
-        super.onDestroyView();
+        mainHandler.removeCallbacksAndMessages(null);
         if (stompClient != null) {
             stompClient.disconnect();
         }
         filterChips = null;
         binding = null;
+        super.onDestroyView();
     }
 }

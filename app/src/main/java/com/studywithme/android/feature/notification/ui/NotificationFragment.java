@@ -311,10 +311,11 @@ public class NotificationFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
-        super.onDestroyView();
+        mainHandler.removeCallbacksAndMessages(null);
         if (stompClient != null) {
             stompClient.disconnect();
         }
         binding = null;
+        super.onDestroyView();
     }
 }

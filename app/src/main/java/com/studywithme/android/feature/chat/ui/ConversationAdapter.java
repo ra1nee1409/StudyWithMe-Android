@@ -140,9 +140,9 @@ public class ConversationAdapter
                         ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.white))
                 );
                 binding.tvRoleBadge.setBackgroundTintList(
-                        ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.primary))
+                        ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.accent_cyan_subtle))
                 );
-                binding.tvRoleBadge.setTextColor(ContextCompat.getColor(ctx, R.color.white));
+                binding.tvRoleBadge.setTextColor(ContextCompat.getColor(ctx, R.color.primary));
             } else {
                 binding.avatarCircle.setBackgroundTintList(
                         ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.accent_cyan_subtle))
@@ -152,9 +152,9 @@ public class ConversationAdapter
                         ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.primary))
                 );
                 binding.tvRoleBadge.setBackgroundTintList(
-                        ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.accent_cyan_subtle))
+                        ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.surface_container_low))
                 );
-                binding.tvRoleBadge.setTextColor(ContextCompat.getColor(ctx, R.color.primary));
+                binding.tvRoleBadge.setTextColor(ContextCompat.getColor(ctx, R.color.on_surface_variant));
             }
 
             if (item.unreadCount > 0) {

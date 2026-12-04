@@ -162,8 +162,12 @@ public class ChatRoomFragment extends Fragment {
                 binding.progressChatRoom.setVisibility(View.GONE);
                 ApiResponse<List<ChatDtos.MessageDto>> body = response.body();
                 if (response.isSuccessful() && body != null && body.isSuccess() && body.getData() != null) {
+                    List<ChatDtos.MessageDto> existing = new java.util.ArrayList<>(messages);
                     messages.clear();
                     messages.addAll(body.getData());
+                    for (ChatDtos.MessageDto m : existing) {
+                        appendIfNotDuplicate(m);
+                    }
                     submitMessages();
                     markReadQuietly(convId);
                 } else {
@@ -336,6 +340,7 @@ public class ChatRoomFragment extends Fragment {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        mainHandler.removeCallbacksAndMessages(null);
         if (stompClient != null) {
             stompClient.disconnect();
         }

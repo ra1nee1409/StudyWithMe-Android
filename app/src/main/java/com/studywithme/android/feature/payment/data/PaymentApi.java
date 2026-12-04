@@ -20,7 +20,4 @@ public interface PaymentApi {
 
     @GET("api/payment/kiem-tra/{orderCode}")
     Call<ApiResponse<PaymentDtos.PaymentResultDto>> checkOrderStatus(@Path("orderCode") long orderCode);
-
-    @POST("api/payment/demo/kich-hoat/{orderCode}")
-    Call<ApiResponse<PaymentDtos.PaymentResultDto>> demoActivateOrder(@Path("orderCode") long orderCode);
 }

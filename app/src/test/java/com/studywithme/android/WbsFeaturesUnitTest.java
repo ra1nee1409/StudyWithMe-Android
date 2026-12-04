@@ -114,4 +114,25 @@ public class WbsFeaturesUnitTest {
         assertNotNull(parsed.danhSachVaiTro);
         assertEquals(1, parsed.danhSachVaiTro.size());
     }
+
+    @Test
+    public void authInterceptorHostCheck_onlyMatchesFirstPartyApiHost() {
+        assertTrue(com.studywithme.android.core.network.AuthInterceptor.isSameHost("10.0.2.2", "10.0.2.2"));
+        assertTrue(com.studywithme.android.core.network.AuthInterceptor.isSameHost("api.studywithme.vn", "API.STUDYWITHME.VN"));
+        assertFalse(com.studywithme.android.core.network.AuthInterceptor.isSameHost("10.0.2.2", "cdn.example.com"));
+        assertFalse(com.studywithme.android.core.network.AuthInterceptor.isSameHost("10.0.2.2", null));
+    }
+
+    @Test
+    public void chatMessageAdapter_resolvesPeerStompMessageAsNotMine() {
+        ChatDtos.MessageDto peerMsg = new ChatDtos.MessageDto();
+        peerMsg.nguoiGuiId = 99L;
+        peerMsg.laTinNhanCuaToi = true; // Backend broadcast may carry sender's flag
+        assertFalse(com.studywithme.android.feature.chat.ui.ChatMessageAdapter.resolveIsMine(peerMsg, 10L));
+
+        ChatDtos.MessageDto ownMsg = new ChatDtos.MessageDto();
+        ownMsg.nguoiGuiId = 10L;
+        ownMsg.laTinNhanCuaToi = false;
+        assertTrue(com.studywithme.android.feature.chat.ui.ChatMessageAdapter.resolveIsMine(ownMsg, 10L));
+    }
 }

@@ -9,28 +9,29 @@
     android:focusable="true"
     app:cardBackgroundColor="@color/surface_card"
     app:cardCornerRadius="16dp"
-    app:cardElevation="1.5dp"
-    app:strokeWidth="0dp">
+    app:cardElevation="0dp"
+    app:strokeColor="@color/divider_subtle"
+    app:strokeWidth="1dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- Top-right Highlight Badge -->
+        <!-- Top-right Highlight Badge (subtle) -->
         <TextView
             android:id="@+id/tvCornerBadge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="end"
-            android:layout_marginTop="10dp"
-            android:layout_marginEnd="14dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginEnd="16dp"
             android:background="@drawable/bg_pill_chip"
-            android:backgroundTint="@color/accent_coral_subtle"
+            android:backgroundTint="@color/surface_container_low"
             android:fontFamily="sans-serif-medium"
             android:paddingHorizontal="10dp"
             android:paddingVertical="3dp"
-            android:textColor="@color/tertiary"
+            android:textColor="@color/on_surface_variant"
             android:textSize="10sp"
             android:textStyle="bold"
             tools:text="Hẹn lịch nhiều" />
@@ -39,9 +40,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="14dp"
+            android:paddingHorizontal="16dp"
             android:paddingTop="6dp"
-            android:paddingBottom="14dp">
+            android:paddingBottom="16dp">
 
             <!-- Profile Header Row -->
             <LinearLayout
@@ -141,11 +142,11 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Subject Pills -->
+            <!-- Subject Pills (max 2 calm neutral tags) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="12dp"
                 android:orientation="horizontal">
 
                 <TextView
@@ -153,16 +154,15 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_pill_chip"
-                    android:backgroundTint="@color/accent_cyan_subtle"
+                    android:backgroundTint="@color/surface_container_low"
                     android:ellipsize="end"
                     android:fontFamily="sans-serif-medium"
                     android:maxLines="1"
                     android:maxWidth="165dp"
-                    android:paddingHorizontal="9dp"
-                    android:paddingVertical="3dp"
-                    android:textColor="@color/primary"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
+                    android:textColor="@color/on_surface_variant"
                     android:textSize="11sp"
-                    android:textStyle="bold"
                     tools:text="Toán 9 ôn thi vào 10" />
 
                 <TextView
@@ -171,16 +171,15 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:background="@drawable/bg_pill_chip"
-                    android:backgroundTint="@color/surface_container"
+                    android:backgroundTint="@color/surface_container_low"
                     android:ellipsize="end"
                     android:fontFamily="sans-serif-medium"
                     android:maxLines="1"
                     android:maxWidth="150dp"
-                    android:paddingHorizontal="9dp"
-                    android:paddingVertical="3dp"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
                     android:textColor="@color/on_surface_variant"
                     android:textSize="11sp"
-                    android:textStyle="bold"
                     tools:text="Toán nâng cao THCS" />
             </LinearLayout>
 
@@ -188,18 +187,7 @@
                 android:id="@+id/tvTag3"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:background="@drawable/bg_pill_chip"
-                android:backgroundTint="@color/accent_coral_subtle"
-                android:ellipsize="end"
-                android:fontFamily="sans-serif-medium"
-                android:maxLines="1"
-                android:paddingHorizontal="9dp"
-                android:paddingVertical="3dp"
-                android:textColor="@color/tertiary"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                tools:text="Luyện đề chuyên Hà Nội" />
+                android:visibility="gone" />
 
             <!-- 3-Column Metrics Strip -->
             <LinearLayout

@@ -1,27 +1,38 @@
 package com.studywithme.android.core.network;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
+import com.studywithme.android.BuildConfig;
 import com.studywithme.android.core.storage.TokenManager;
 
 import java.io.IOException;
 
+import okhttp3.HttpUrl;
 import okhttp3.Interceptor;
 import okhttp3.Request;
 import okhttp3.Response;
 
 /**
- * Attaches Authorization: Bearer <JWT> header and clears stale sessions on 401 responses.
+ * Attaches Authorization: Bearer <JWT> header to first-party API requests and clears stale sessions on 401.
  */
 public class AuthInterceptor implements Interceptor {
 
     private final TokenManager tokenManager;
+    @Nullable
+    private final String apiHost;
 
     public AuthInterceptor(@NonNull TokenManager tokenManager) {
-        this.tokenManager = tokenManager;
+        this(tokenManager, BuildConfig.API_BASE_URL);
     }
 
-    public static boolean isPublicAuthPath(@androidx.annotation.Nullable String path) {
+    public AuthInterceptor(@NonNull TokenManager tokenManager, @NonNull String apiBaseUrl) {
+        this.tokenManager = tokenManager;
+        HttpUrl parsed = HttpUrl.parse(apiBaseUrl);
+        this.apiHost = parsed != null ? parsed.host() : null;
+    }
+
+    public static boolean isPublicAuthPath(@Nullable String path) {
         if (path == null) {
             return false;
         }
@@ -30,12 +41,19 @@ public class AuthInterceptor implements Interceptor {
                 || path.contains("/api/auth/check-email");
     }
 
+    public static boolean isSameHost(@Nullable String expectedHost, @Nullable String requestHost) {
+        return expectedHost != null && requestHost != null && expectedHost.equalsIgnoreCase(requestHost);
+    }
+
     @NonNull
     @Override
     public Response intercept(@NonNull Chain chain) throws IOException {
         Request originalRequest = chain.request();
-        boolean isAuthEndpoint = isPublicAuthPath(originalRequest.url().encodedPath());
+        if (!isSameHost(apiHost, originalRequest.url().host())) {
+            return chain.proceed(originalRequest);
+        }
 
+        boolean isAuthEndpoint = isPublicAuthPath(originalRequest.url().encodedPath());
         String token = tokenManager.getAccessToken();
         if (isAuthEndpoint || token == null || token.trim().isEmpty()) {
             return chain.proceed(originalRequest);

@@ -131,7 +131,12 @@ public class EditProfileFragment extends Fragment {
                         );
                     }
                     UiComponentHelper.showToastMessage(binding.getRoot(), "Cập nhật hồ sơ thành công!");
-                    Navigation.findNavController(binding.getRoot()).navigateUp();
+                    if (isAdded()) {
+                        try {
+                            Navigation.findNavController(binding.getRoot()).navigateUp();
+                        } catch (IllegalStateException ignored) {
+                        }
+                    }
                 } else {
                     showError(ApiErrorParser.fromResponse(response, "Không thể cập nhật hồ sơ"));
                 }

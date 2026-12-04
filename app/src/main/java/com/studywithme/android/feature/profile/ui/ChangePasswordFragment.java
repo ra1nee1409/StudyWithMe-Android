@@ -74,7 +74,12 @@ public class ChangePasswordFragment extends Fragment {
                 ApiResponse<String> body = response.body();
                 if (response.isSuccessful() && body != null && body.isSuccess()) {
                     UiComponentHelper.showToastMessage(binding.getRoot(), "Đổi mật khẩu thành công!");
-                    Navigation.findNavController(binding.getRoot()).navigateUp();
+                    if (isAdded()) {
+                        try {
+                            Navigation.findNavController(binding.getRoot()).navigateUp();
+                        } catch (IllegalStateException ignored) {
+                        }
+                    }
                 } else {
                     showError(ApiErrorParser.fromResponse(response, "Không thể đổi mật khẩu"));
                 }

@@ -38,29 +38,11 @@
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_hero_gradient">
 
-                    <!-- Decorative Organic Soft Glows -->
-                    <View
-                        android:layout_width="180dp"
-                        android:layout_height="180dp"
-                        android:layout_gravity="bottom|end"
-                        android:layout_marginEnd="-52dp"
-                        android:layout_marginBottom="-52dp"
-                        android:background="@drawable/bg_hero_glow" />
-
-                    <View
-                        android:layout_width="110dp"
-                        android:layout_height="110dp"
-                        android:layout_gravity="top|end"
-                        android:layout_marginTop="-12dp"
-                        android:layout_marginEnd="24dp"
-                        android:alpha="0.7"
-                        android:background="@drawable/bg_hero_glow" />
-
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
-                        android:padding="16dp">
+                        android:padding="18dp">
 
                         <!-- Promo Pill Badge -->
                         <LinearLayout
@@ -115,95 +97,36 @@
                             android:textColor="@color/white_90"
                             android:textSize="12sp" />
 
-                        <!-- CTA + Student Avatars Row -->
+                        <!-- Primary Hero CTA -->
                         <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
+                            android:id="@+id/btnHeroCta"
+                            android:layout_width="wrap_content"
+                            android:layout_height="42dp"
                             android:layout_marginTop="14dp"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                            android:background="@drawable/bg_pill_orange_cta"
+                            android:clickable="true"
+                            android:elevation="2dp"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="18dp">
 
-                            <LinearLayout
-                                android:id="@+id/btnHeroCta"
-                                android:layout_width="0dp"
-                                android:layout_height="42dp"
-                                android:layout_weight="1"
-                                android:background="@drawable/bg_pill_orange_cta"
-                                android:clickable="true"
-                                android:elevation="3dp"
-                                android:focusable="true"
-                                android:gravity="center"
-                                android:orientation="horizontal"
-                                android:paddingHorizontal="12dp">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:fontFamily="sans-serif-medium"
-                                    android:text="@string/hero_cta"
-                                    android:textColor="@color/on_tertiary"
-                                    android:textSize="13sp"
-                                    android:textStyle="bold" />
-
-                                <ImageView
-                                    android:layout_width="17dp"
-                                    android:layout_height="17dp"
-                                    android:layout_marginStart="5dp"
-                                    android:importantForAccessibility="no"
-                                    android:src="@drawable/ic_arrow_forward"
-                                    app:tint="@color/on_tertiary" />
-                            </LinearLayout>
-
-                            <!-- Overlapping +5k Avatars -->
-                            <LinearLayout
+                            <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal">
+                                android:fontFamily="sans-serif-medium"
+                                android:text="@string/hero_cta"
+                                android:textColor="@color/on_tertiary"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
 
-                                <FrameLayout
-                                    android:layout_width="32dp"
-                                    android:layout_height="32dp"
-                                    android:background="@drawable/bg_avatar_ring">
-
-                                    <ImageView
-                                        android:layout_width="18dp"
-                                        android:layout_height="18dp"
-                                        android:layout_gravity="center"
-                                        android:importantForAccessibility="no"
-                                        android:src="@drawable/ic_person"
-                                        app:tint="@color/primary" />
-                                </FrameLayout>
-
-                                <FrameLayout
-                                    android:layout_width="32dp"
-                                    android:layout_height="32dp"
-                                    android:layout_marginStart="-9dp"
-                                    android:background="@drawable/bg_avatar_ring"
-                                    android:backgroundTint="@color/accent_coral_subtle">
-
-                                    <ImageView
-                                        android:layout_width="18dp"
-                                        android:layout_height="18dp"
-                                        android:layout_gravity="center"
-                                        android:importantForAccessibility="no"
-                                        android:src="@drawable/ic_person"
-                                        app:tint="@color/tertiary" />
-                                </FrameLayout>
-
-                                <TextView
-                                    android:layout_width="32dp"
-                                    android:layout_height="32dp"
-                                    android:layout_marginStart="-9dp"
-                                    android:background="@drawable/bg_circle_shape"
-                                    android:backgroundTint="@color/tertiary_fixed"
-                                    android:gravity="center"
-                                    android:text="@string/hero_student_count"
-                                    android:textColor="@color/on_tertiary_fixed"
-                                    android:textSize="11sp"
-                                    android:textStyle="bold" />
-                            </LinearLayout>
+                            <ImageView
+                                android:layout_width="17dp"
+                                android:layout_height="17dp"
+                                android:layout_marginStart="6dp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_arrow_forward"
+                                app:tint="@color/on_tertiary" />
                         </LinearLayout>
                     </LinearLayout>
                 </FrameLayout>
@@ -222,10 +145,11 @@
                     android:layout_width="0dp"
                     android:layout_height="48dp"
                     android:layout_weight="1"
-                    app:cardBackgroundColor="@color/surface_container_lowest"
+                    app:cardBackgroundColor="@color/surface_card"
                     app:cardCornerRadius="12dp"
-                    app:cardElevation="1dp"
-                    app:strokeWidth="0dp">
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/divider_subtle"
+                    app:strokeWidth="1dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -333,14 +257,14 @@
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="8dp"
                         android:background="@drawable/bg_pill_chip"
-                        android:backgroundTint="@color/accent_cyan_subtle"
+                        android:backgroundTint="@color/surface_container_low"
                         android:clickable="true"
                         android:focusable="true"
                         android:fontFamily="sans-serif-medium"
                         android:paddingHorizontal="14dp"
                         android:paddingVertical="7dp"
                         android:text="@string/filter_math9"
-                        android:textColor="@color/primary"
+                        android:textColor="@color/on_surface_variant"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
@@ -350,14 +274,14 @@
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="8dp"
                         android:background="@drawable/bg_pill_chip"
-                        android:backgroundTint="@color/accent_coral_subtle"
+                        android:backgroundTint="@color/surface_container_low"
                         android:clickable="true"
                         android:focusable="true"
                         android:fontFamily="sans-serif-medium"
                         android:paddingHorizontal="14dp"
                         android:paddingVertical="7dp"
                         android:text="@string/filter_ielts"
-                        android:textColor="@color/tertiary"
+                        android:textColor="@color/on_surface_variant"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
@@ -513,8 +437,9 @@
                     android:focusable="true"
                     app:cardBackgroundColor="@color/surface_card"
                     app:cardCornerRadius="12dp"
-                    app:cardElevation="1dp"
-                    app:strokeWidth="0dp">
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/divider_subtle"
+                    app:strokeWidth="1dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -578,8 +503,9 @@
                     android:focusable="true"
                     app:cardBackgroundColor="@color/surface_card"
                     app:cardCornerRadius="12dp"
-                    app:cardElevation="1dp"
-                    app:strokeWidth="0dp">
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/divider_subtle"
+                    app:strokeWidth="1dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -643,8 +569,9 @@
                     android:focusable="true"
                     app:cardBackgroundColor="@color/surface_card"
                     app:cardCornerRadius="12dp"
-                    app:cardElevation="1dp"
-                    app:strokeWidth="0dp">
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/divider_subtle"
+                    app:strokeWidth="1dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -706,10 +633,11 @@
                     android:layout_weight="1"
                     android:clickable="true"
                     android:focusable="true"
-                    app:cardBackgroundColor="@color/surface_container"
+                    app:cardBackgroundColor="@color/surface_card"
                     app:cardCornerRadius="12dp"
-                    app:cardElevation="1dp"
-                    app:strokeWidth="0dp">
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/divider_subtle"
+                    app:strokeWidth="1dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -984,8 +912,9 @@
                         android:layout_weight="1"
                         app:cardBackgroundColor="@color/surface_card"
                         app:cardCornerRadius="16dp"
-                        app:cardElevation="1dp"
-                        app:strokeWidth="0dp">
+                        app:cardElevation="0dp"
+                        app:strokeColor="@color/divider_subtle"
+                        app:strokeWidth="1dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -1036,8 +965,9 @@
                         android:layout_weight="1"
                         app:cardBackgroundColor="@color/surface_card"
                         app:cardCornerRadius="16dp"
-                        app:cardElevation="1dp"
-                        app:strokeWidth="0dp">
+                        app:cardElevation="0dp"
+                        app:strokeColor="@color/divider_subtle"
+                        app:strokeWidth="1dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -1098,8 +1028,9 @@
                         android:layout_weight="1"
                         app:cardBackgroundColor="@color/surface_card"
                         app:cardCornerRadius="16dp"
-                        app:cardElevation="1dp"
-                        app:strokeWidth="0dp">
+                        app:cardElevation="0dp"
+                        app:strokeColor="@color/divider_subtle"
+                        app:strokeWidth="1dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -1150,8 +1081,9 @@
                         android:layout_weight="1"
                         app:cardBackgroundColor="@color/surface_card"
                         app:cardCornerRadius="16dp"
-                        app:cardElevation="1dp"
-                        app:strokeWidth="0dp">
+                        app:cardElevation="0dp"
+                        app:strokeColor="@color/divider_subtle"
+                        app:strokeWidth="1dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"

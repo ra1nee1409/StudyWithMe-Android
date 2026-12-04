@@ -154,8 +154,8 @@ public class TutorListFragment extends Fragment {
                 new SortChipSpec(
                         binding.chipSortRatingDesc,
                         TutorSearchAdapter.SortOption.RATING_DESC,
-                        R.color.accent_coral_subtle,
-                        R.color.tertiary
+                        R.color.surface_container_low,
+                        R.color.on_surface_variant
                 ),
                 new SortChipSpec(
                         binding.chipSortRatingAsc,

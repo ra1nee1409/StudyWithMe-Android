@@ -67,6 +67,8 @@ public class PayOsWebViewFragment extends Fragment {
         WebSettings settings = binding.webViewPayOs.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
 
@@ -95,10 +97,12 @@ public class PayOsWebViewFragment extends Fragment {
         binding.btnCheckPayOsStatus.setOnClickListener(v -> checkPaymentStatus());
 
         if (!checkoutUrl.isEmpty()) {
-            // Map localhost callback links to emulator loopback so WebView stays reachable
-            String resolved = checkoutUrl
-                    .replace("http://localhost:8080", "http://10.0.2.2:8080")
-                    .replace("http://127.0.0.1:8080", "http://10.0.2.2:8080");
+            // Map localhost callback links to emulator loopback in debug builds only
+            String resolved = com.studywithme.android.BuildConfig.DEBUG
+                    ? checkoutUrl
+                            .replace("http://localhost:8080", "http://10.0.2.2:8080")
+                            .replace("http://127.0.0.1:8080", "http://10.0.2.2:8080")
+                    : checkoutUrl;
             if (PaymentDtos.isSafeHttpUrl(resolved)) {
                 binding.webViewPayOs.loadUrl(resolved);
             } else {
@@ -110,7 +114,12 @@ public class PayOsWebViewFragment extends Fragment {
     }
 
     private boolean handleCallbackUrl(@NonNull String url) {
-        if (url.contains("/payment/payos-callback")) {
+        if (!PaymentDtos.isSafeHttpUrl(url)) {
+            return true;
+        }
+        android.net.Uri uri = android.net.Uri.parse(url);
+        String path = uri.getPath();
+        if (path != null && path.contains("/payment/payos-callback")) {
             Long codeFromUrl = PaymentDtos.extractOrderCodeFromUrl(url);
             if (codeFromUrl != null && codeFromUrl > 0L) {
                 orderCode = codeFromUrl;
@@ -118,7 +127,7 @@ public class PayOsWebViewFragment extends Fragment {
             checkPaymentStatus();
             return true;
         }
-        if (url.contains("cancel=true")) {
+        if ("true".equalsIgnoreCase(uri.getQueryParameter("cancel"))) {
             showBanner("Bạn đã hủy phiên thanh toán VietQR PayOS.", true);
             return true;
         }
@@ -156,7 +165,15 @@ public class PayOsWebViewFragment extends Fragment {
                     showBanner(msg, false);
                     UiComponentHelper.showToastMessage(binding.getRoot(), msg);
                 } else {
-                    String err = ApiErrorParser.fromResponse(response, "Giao dịch đang chờ xác nhận hoặc chưa hoàn tất.");
+                    String err;
+                    if (body != null && body.getData() != null && body.getData().thongDiep != null
+                            && !body.getData().thongDiep.trim().isEmpty()) {
+                        err = body.getData().thongDiep;
+                    } else if (body != null && body.getMessage() != null && !body.getMessage().trim().isEmpty()) {
+                        err = body.getMessage();
+                    } else {
+                        err = ApiErrorParser.fromResponse(response, "Giao dịch đang chờ xác nhận hoặc chưa hoàn tất.");
+                    }
                     showBanner(err, true);
                 }
             }
@@ -189,8 +206,14 @@ public class PayOsWebViewFragment extends Fragment {
     @Override
     public void onDestroyView() {
         if (binding != null) {
-            binding.webViewPayOs.stopLoading();
-            binding.webViewPayOs.destroy();
+            WebView wv = binding.webViewPayOs;
+            wv.stopLoading();
+            wv.setWebViewClient(null);
+            android.view.ViewParent parent = wv.getParent();
+            if (parent instanceof ViewGroup) {
+                ((ViewGroup) parent).removeView(wv);
+            }
+            wv.destroy();
             binding = null;
         }
         super.onDestroyView();

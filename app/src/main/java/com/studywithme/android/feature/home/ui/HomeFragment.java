@@ -175,14 +175,14 @@ public class HomeFragment extends Fragment {
         });
 
         filterChips = Arrays.asList(
-                new ChipSpec(binding.chipAll, getString(R.string.filter_all), R.color.surface_container, R.color.on_surface_variant),
-                new ChipSpec(binding.chipMath9, getString(R.string.filter_math9), R.color.accent_cyan_subtle, R.color.primary),
-                new ChipSpec(binding.chipIelts, getString(R.string.filter_ielts), R.color.accent_coral_subtle, R.color.tertiary),
-                new ChipSpec(binding.chipChemPhys, getString(R.string.filter_chem_phys), R.color.surface_container, R.color.on_surface_variant),
-                new ChipSpec(binding.chipCambridge, getString(R.string.filter_cambridge), R.color.surface_container, R.color.on_surface_variant),
-                new ChipSpec(binding.chipGrade15, getString(R.string.filter_grade_1_5), R.color.surface_container, R.color.on_surface_variant),
-                new ChipSpec(binding.chipGrade69, getString(R.string.filter_grade_6_9), R.color.surface_container, R.color.on_surface_variant),
-                new ChipSpec(binding.chipGrade1012, getString(R.string.filter_grade_10_12), R.color.surface_container, R.color.on_surface_variant)
+                new ChipSpec(binding.chipAll, getString(R.string.filter_all), R.color.surface_container_low, R.color.on_surface_variant),
+                new ChipSpec(binding.chipMath9, getString(R.string.filter_math9), R.color.surface_container_low, R.color.on_surface_variant),
+                new ChipSpec(binding.chipIelts, getString(R.string.filter_ielts), R.color.surface_container_low, R.color.on_surface_variant),
+                new ChipSpec(binding.chipChemPhys, getString(R.string.filter_chem_phys), R.color.surface_container_low, R.color.on_surface_variant),
+                new ChipSpec(binding.chipCambridge, getString(R.string.filter_cambridge), R.color.surface_container_low, R.color.on_surface_variant),
+                new ChipSpec(binding.chipGrade15, getString(R.string.filter_grade_1_5), R.color.surface_container_low, R.color.on_surface_variant),
+                new ChipSpec(binding.chipGrade69, getString(R.string.filter_grade_6_9), R.color.surface_container_low, R.color.on_surface_variant),
+                new ChipSpec(binding.chipGrade1012, getString(R.string.filter_grade_10_12), R.color.surface_container_low, R.color.on_surface_variant)
         );
 
         for (ChipSpec chip : filterChips) {

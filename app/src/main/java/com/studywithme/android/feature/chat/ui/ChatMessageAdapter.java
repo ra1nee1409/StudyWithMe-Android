@@ -65,6 +65,13 @@ public class ChatMessageAdapter
         holder.bind(getItem(position), currentUserId);
     }
 
+    public static boolean resolveIsMine(@NonNull ChatDtos.MessageDto item, long currentUserId) {
+        if (currentUserId > 0L && item.nguoiGuiId != null) {
+            return item.nguoiGuiId == currentUserId;
+        }
+        return item.laTinNhanCuaToi;
+    }
+
     static class ViewHolder extends RecyclerView.ViewHolder {
         private final ItemChatMessageBinding binding;
 
@@ -75,8 +82,7 @@ public class ChatMessageAdapter
 
         void bind(@NonNull ChatDtos.MessageDto item, long currentUserId) {
             Context ctx = binding.getRoot().getContext();
-            boolean isMine = item.laTinNhanCuaToi
-                    || (currentUserId > 0L && item.nguoiGuiId != null && item.nguoiGuiId == currentUserId);
+            boolean isMine = resolveIsMine(item, currentUserId);
 
             LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) binding.messageBubble.getLayoutParams();
             params.gravity = isMine ? Gravity.END : Gravity.START;

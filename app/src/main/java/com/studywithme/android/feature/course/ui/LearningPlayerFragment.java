@@ -189,11 +189,12 @@ public class LearningPlayerFragment extends Fragment {
         if (binding == null || currentLessonId == null) {
             return;
         }
-        boolean currentlyCompleted = completedLessonIds.contains(currentLessonId);
+        final long toggledLessonId = currentLessonId;
+        boolean currentlyCompleted = completedLessonIds.contains(toggledLessonId);
         boolean nextState = !currentlyCompleted;
         binding.btnToggleLessonComplete.setEnabled(false);
 
-        repository.updateLessonProgress(currentLessonId, nextState)
+        repository.updateLessonProgress(toggledLessonId, nextState)
                 .enqueue(new Callback<ApiResponse<CourseDtos.CourseProgressResponse>>() {
                     @Override
                     public void onResponse(
@@ -208,9 +209,9 @@ public class LearningPlayerFragment extends Fragment {
                         if (response.isSuccessful() && body != null && body.isSuccess() && body.getData() != null) {
                             CourseDtos.CourseProgressResponse data = body.getData();
                             if (Boolean.TRUE.equals(data.daHoanThanh)) {
-                                completedLessonIds.add(currentLessonId);
+                                completedLessonIds.add(toggledLessonId);
                             } else {
-                                completedLessonIds.remove(currentLessonId);
+                                completedLessonIds.remove(toggledLessonId);
                             }
                             updateProgressUi(
                                     data.phanTramTienDo != null ? data.phanTramTienDo : 0,
@@ -315,8 +316,14 @@ public class LearningPlayerFragment extends Fragment {
     @Override
     public void onDestroyView() {
         if (binding != null) {
-            binding.webViewLessonVideo.stopLoading();
-            binding.webViewLessonVideo.destroy();
+            android.webkit.WebView wv = binding.webViewLessonVideo;
+            wv.stopLoading();
+            wv.setWebViewClient(null);
+            android.view.ViewParent parent = wv.getParent();
+            if (parent instanceof ViewGroup) {
+                ((ViewGroup) parent).removeView(wv);
+            }
+            wv.destroy();
             binding = null;
         }
         super.onDestroyView();

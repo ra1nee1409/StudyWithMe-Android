@@ -23,6 +23,10 @@ android {
 
     buildTypes {
         release {
+            val prodApiUrl = (project.findProperty("API_BASE_URL") as String?) ?: "https://api.studywithme.vn/"
+            val prodWsUrl = (project.findProperty("WS_CHAT_URL") as String?) ?: "wss://api.studywithme.vn/ws-chat"
+            buildConfigField("String", "API_BASE_URL", "\"$prodApiUrl\"")
+            buildConfigField("String", "WS_CHAT_URL", "\"$prodWsUrl\"")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")

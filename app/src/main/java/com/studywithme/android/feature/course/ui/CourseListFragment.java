@@ -533,8 +533,15 @@ public class CourseListFragment extends Fragment {
     }
 
     private void openExternalLink(@NonNull String url) {
+        String trimmed = url.trim();
+        if (!com.studywithme.android.feature.payment.data.PaymentDtos.isSafeHttpUrl(trimmed)) {
+            if (binding != null) {
+                UiComponentHelper.showToastMessage(binding.getRoot(), "Liên kết phòng học không hợp lệ");
+            }
+            return;
+        }
         try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url.trim())));
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(trimmed)));
         } catch (Exception e) {
             if (binding != null) {
                 UiComponentHelper.showToastMessage(binding.getRoot(), "Không thể mở liên kết phòng học");

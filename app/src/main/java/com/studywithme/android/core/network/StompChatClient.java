@@ -101,6 +101,9 @@ public class StompChatClient {
         webSocket = okHttpClient.newWebSocket(requestBuilder.build(), new WebSocketListener() {
             @Override
             public void onOpen(@NonNull WebSocket ws, @NonNull Response response) {
+                if (ws != webSocket) {
+                    return;
+                }
                 StringBuilder connectFrame = new StringBuilder("CONNECT\naccept-version:1.2\nhost:localhost\nheart-beat:0,0\n");
                 if (token != null && !token.trim().isEmpty()) {
                     connectFrame.append("Authorization:Bearer ").append(token).append("\n");
@@ -111,30 +114,42 @@ public class StompChatClient {
 
             @Override
             public void onMessage(@NonNull WebSocket ws, @NonNull String text) {
-                StompFrame frame = StompFrame.parse(text);
-                if (frame == null) {
+                if (ws != webSocket) {
                     return;
                 }
-                if ("CONNECTED".equals(frame.command)) {
-                    listener.onConnected();
-                } else if ("MESSAGE".equals(frame.command)) {
-                    String destination = frame.headers.get("destination");
-                    listener.onMessage(destination != null ? destination : "", frame.body);
-                } else if ("ERROR".equals(frame.command)) {
-                    String msg = frame.headers.get("message");
-                    listener.onError(new IllegalStateException(
-                            msg != null && !msg.isEmpty() ? msg : "Lỗi kết nối STOMP"
-                    ));
+                String[] rawFrames = text.split("\u0000");
+                for (String rawFrame : rawFrames) {
+                    StompFrame frame = StompFrame.parse(rawFrame);
+                    if (frame == null) {
+                        continue;
+                    }
+                    if ("CONNECTED".equals(frame.command)) {
+                        listener.onConnected();
+                    } else if ("MESSAGE".equals(frame.command)) {
+                        String destination = frame.headers.get("destination");
+                        listener.onMessage(destination != null ? destination : "", frame.body);
+                    } else if ("ERROR".equals(frame.command)) {
+                        String msg = frame.headers.get("message");
+                        listener.onError(new IllegalStateException(
+                                msg != null && !msg.isEmpty() ? msg : "Lỗi kết nối STOMP"
+                        ));
+                    }
                 }
             }
 
             @Override
             public void onFailure(@NonNull WebSocket ws, @NonNull Throwable t, @Nullable Response response) {
+                if (ws != webSocket) {
+                    return;
+                }
                 listener.onError(t);
             }
 
             @Override
             public void onClosed(@NonNull WebSocket ws, int code, @NonNull String reason) {
+                if (ws != webSocket) {
+                    return;
+                }
                 listener.onDisconnected();
             }
         });

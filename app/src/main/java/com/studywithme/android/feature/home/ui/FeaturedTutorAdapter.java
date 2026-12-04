@@ -103,16 +103,10 @@ public class FeaturedTutorAdapter
             }
 
             binding.tvTagPrimary.setText(item.primaryTag);
-            int primaryBg = ContextCompat.getColor(
-                    ctx,
-                    item.warmTag ? R.color.accent_coral_subtle : R.color.accent_cyan_subtle
-            );
-            int primaryText = ContextCompat.getColor(
-                    ctx,
-                    item.warmTag ? R.color.tertiary : R.color.primary
-            );
-            binding.tvTagPrimary.setBackgroundTintList(ColorStateList.valueOf(primaryBg));
-            binding.tvTagPrimary.setTextColor(primaryText);
+            binding.tvTagPrimary.setBackgroundTintList(ColorStateList.valueOf(
+                    ContextCompat.getColor(ctx, R.color.surface_container_low)
+            ));
+            binding.tvTagPrimary.setTextColor(ContextCompat.getColor(ctx, R.color.on_surface_variant));
 
             binding.tvTagSecondary.setText(item.secondaryTag);
 

@@ -154,10 +154,10 @@ public class TutorSearchAdapter
             Context ctx = binding.getRoot().getContext();
             binding.tvCornerBadge.setText(item.cornerBadge);
             binding.tvCornerBadge.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(
-                    ctx, item.warmBadge ? R.color.accent_coral_subtle : R.color.accent_cyan_subtle
+                    ctx, R.color.surface_container_low
             )));
             binding.tvCornerBadge.setTextColor(ContextCompat.getColor(
-                    ctx, item.warmBadge ? R.color.tertiary : R.color.primary
+                    ctx, R.color.on_surface_variant
             ));
 
             binding.ivAvatar.setBackgroundColor(ContextCompat.getColor(

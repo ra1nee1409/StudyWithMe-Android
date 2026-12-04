@@ -15,7 +15,9 @@ import androidx.annotation.Nullable;
 import com.studywithme.android.BuildConfig;
 import com.studywithme.android.di.NetworkModule;
 
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.lang.ref.WeakReference;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -31,6 +33,8 @@ import okhttp3.ResponseBody;
 public final class NetworkImageLoader {
 
     private static final int CACHE_SIZE_KB = 8 * 1024;
+    private static final int MAX_IMAGE_DIM_PX = 1024;
+    private static final int MAX_IMAGE_BYTES = 10 * 1024 * 1024;
     private static volatile LruCache<String, Bitmap> memoryCache;
     private static volatile Handler mainHandler;
     private static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(3);
@@ -108,6 +112,7 @@ public final class NetworkImageLoader {
         Context appContext = imageView.getContext().getApplicationContext();
         OkHttpClient client = NetworkModule.provideOkHttpClient(appContext);
         Handler handler = getMainHandler();
+        WeakReference<ImageView> viewRef = new WeakReference<>(imageView);
 
         // shortcut: no disk cache, upgrade to Glide/Coil when gallery/media screens grow
         EXECUTOR.execute(() -> {
@@ -115,9 +120,9 @@ public final class NetworkImageLoader {
             if (decoded != null) {
                 cache.put(resolvedUrl, decoded);
                 handler.post(() -> {
-                    Object currentTag = imageView.getTag();
-                    if (resolvedUrl.equals(currentTag)) {
-                        imageView.setImageBitmap(decoded);
+                    ImageView target = viewRef.get();
+                    if (target != null && resolvedUrl.equals(target.getTag())) {
+                        target.setImageBitmap(decoded);
                     }
                 });
             }
@@ -135,9 +140,34 @@ public final class NetworkImageLoader {
             if (body == null) {
                 return null;
             }
-            try (InputStream is = body.byteStream()) {
-                return BitmapFactory.decodeStream(is);
+            byte[] bytes;
+            try (InputStream is = body.byteStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                byte[] buffer = new byte[8192];
+                int total = 0;
+                int read;
+                while ((read = is.read(buffer)) != -1) {
+                    total += read;
+                    if (total > MAX_IMAGE_BYTES) {
+                        return null;
+                    }
+                    out.write(buffer, 0, read);
+                }
+                bytes = out.toByteArray();
             }
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                return null;
+            }
+            int inSampleSize = 1;
+            int maxSide = Math.max(bounds.outWidth, bounds.outHeight);
+            while (maxSide / inSampleSize > MAX_IMAGE_DIM_PX) {
+                inSampleSize *= 2;
+            }
+            BitmapFactory.Options decodeOpts = new BitmapFactory.Options();
+            decodeOpts.inSampleSize = inSampleSize;
+            return BitmapFactory.decodeByteArray(bytes, 0, bytes.length, decodeOpts);
         } catch (Exception ignored) {
             return null;
         }
