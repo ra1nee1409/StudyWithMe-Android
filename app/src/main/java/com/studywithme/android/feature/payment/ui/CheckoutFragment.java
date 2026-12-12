@@ -177,6 +177,9 @@ public class CheckoutFragment extends Fragment {
             }
             Bundle args = new Bundle();
             args.putString("checkoutUrl", url.trim());
+            args.putString("itemTitle", binding.tvCheckoutTitle.getText() != null ? binding.tvCheckoutTitle.getText().toString() : "");
+            args.putString("itemAmount", binding.tvCheckoutAmount.getText() != null ? binding.tvCheckoutAmount.getText().toString() : "");
+            args.putString("itemType", binding.tvCheckoutType.getText() != null ? binding.tvCheckoutType.getText().toString() : "");
             String orderCodeStr = data.get("orderCode");
             if (orderCodeStr != null && !orderCodeStr.trim().isEmpty()) {
                 try {

@@ -30,6 +30,9 @@ public interface CourseApi {
     @GET("api/hoc-vien/khoa-hoc")
     Call<ApiResponse<List<CourseDtos.EnrolledCourseDto>>> getMyCourses();
 
+    @GET("api/hoc-vien/lop-hoc")
+    Call<ApiResponse<List<CourseDtos.EnrolledClassDto>>> getMyClasses();
+
     @GET("api/hoc-vien/hoc-tap/{slug}")
     Call<ApiResponse<CourseDtos.LearningRoomDto>> getLearningRoom(
             @Path("slug") String slug,

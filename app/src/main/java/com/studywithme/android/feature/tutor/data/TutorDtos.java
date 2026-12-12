@@ -351,10 +351,10 @@ public final class TutorDtos {
                     : (bio.isEmpty() ? "Kèm 1-kèm-1" : "Học trực tuyến");
 
             BigDecimal fee = lowestFeeByTutorId.get(p.id);
-            int priceVal = (fee != null && fee.compareTo(BigDecimal.ZERO) > 0) ? fee.intValue() : 150000;
+            int priceVal = (fee != null && fee.compareTo(BigDecimal.ZERO) > 0) ? fee.intValue() : 30000;
             String priceText = (fee != null && fee.compareTo(BigDecimal.ZERO) > 0)
                     ? HomeModels.formatVnd(fee)
-                    : "150.000đ";
+                    : "30.000đ";
             String nextSlot = nextSlotByTutorId.getOrDefault(p.id, "Đặt lịch linh hoạt");
             String subjectKey = inferSubjectKey(specialty + " " + bio + " " + String.join(" ", certTags));
             String badge = !certTags.isEmpty() ? truncate(certTags.get(0), 18) : "Đã xác thực";

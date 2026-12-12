@@ -259,27 +259,152 @@ public class TutorDetailFragment extends Fragment {
             if (cls == null) {
                 continue;
             }
-            String title = cls.tieuDeLop != null ? cls.tieuDeLop : "Lớp học trực tuyến";
-            String sub = cls.lichHocTrongTuan != null && !cls.lichHocTrongTuan.trim().isEmpty()
-                    ? "Lịch: " + cls.lichHocTrongTuan.trim()
-                    : (cls.moTaLop != null ? cls.moTaLop : "Lớp học trực tuyến");
-            String price = HomeModels.formatVnd(cls.hocPhiMoiHocVien);
-            binding.layoutTutorClasses.addView(infoCard(title, sub, price, v -> {
-                if (cls.id == null) {
-                    return;
-                }
-                if (!tokenManager.isLoggedIn()) {
-                    UiComponentHelper.showToastMessage(binding.getRoot(), "Vui lòng đăng nhập để đăng ký lớp học");
-                    UiComponentHelper.navigateSafely(binding.getRoot(), R.id.action_tutor_detail_to_login, null);
-                    return;
-                }
-                Bundle args = new Bundle();
-                args.putLong("classId", cls.id);
-                args.putString("itemTitle", title);
-                args.putString("itemPrice", price);
-                UiComponentHelper.navigateSafely(binding.getRoot(), R.id.action_tutor_detail_to_checkout, args);
-            }));
+            binding.layoutTutorClasses.addView(buildOnlineClassCard(cls));
         }
+    }
+
+    @NonNull
+    private View buildOnlineClassCard(@NonNull TutorDtos.OnlineClassDto cls) {
+        Context ctx = requireContext();
+        float dp = ctx.getResources().getDisplayMetrics().density;
+
+        MaterialCardView card = new MaterialCardView(ctx);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        lp.bottomMargin = (int) (10 * dp);
+        card.setLayoutParams(lp);
+        card.setCardBackgroundColor(ContextCompat.getColor(ctx, R.color.surface_card));
+        card.setRadius(14 * dp);
+        card.setCardElevation(2 * dp);
+        card.setStrokeColor(ContextCompat.getColor(ctx, R.color.divider_subtle));
+        card.setStrokeWidth((int) dp);
+
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (14 * dp);
+        box.setPadding(pad, pad, pad, pad);
+
+        LinearLayout badges = new LinearLayout(ctx);
+        badges.setOrientation(LinearLayout.HORIZONTAL);
+        badges.setGravity(android.view.Gravity.CENTER_VERTICAL);
+
+        TextView tvBadge = new TextView(ctx);
+        tvBadge.setText("LỚP TRỰC TUYẾN • ĐANG MỞ");
+        tvBadge.setTextSize(10f);
+        tvBadge.setTypeface(null, android.graphics.Typeface.BOLD);
+        tvBadge.setTextColor(ContextCompat.getColor(ctx, R.color.status_success));
+        tvBadge.setBackgroundResource(R.drawable.bg_pill_chip);
+        tvBadge.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                ContextCompat.getColor(ctx, R.color.accent_cyan_subtle)
+        ));
+        tvBadge.setPadding((int) (8 * dp), (int) (3 * dp), (int) (8 * dp), (int) (3 * dp));
+        badges.addView(tvBadge);
+
+        if (cls.danhMuc != null && cls.danhMuc.tenDanhMuc != null && !cls.danhMuc.tenDanhMuc.trim().isEmpty()) {
+            TextView tvCat = new TextView(ctx);
+            tvCat.setText(" • " + cls.danhMuc.tenDanhMuc.trim());
+            tvCat.setTextSize(11f);
+            tvCat.setTextColor(ContextCompat.getColor(ctx, R.color.on_surface_variant));
+            badges.addView(tvCat);
+        }
+        box.addView(badges);
+
+        String title = cls.tieuDeLop != null ? cls.tieuDeLop : "Lớp học trực tuyến";
+        TextView tvTitle = new TextView(ctx);
+        tvTitle.setText(title);
+        tvTitle.setTextColor(ContextCompat.getColor(ctx, R.color.on_surface));
+        tvTitle.setTextSize(15f);
+        tvTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+        tvTitle.setPadding(0, (int) (6 * dp), 0, 0);
+        box.addView(tvTitle);
+
+        if (cls.moTaLop != null && !cls.moTaLop.trim().isEmpty()) {
+            TextView tvDesc = new TextView(ctx);
+            tvDesc.setText(cls.moTaLop.trim());
+            tvDesc.setTextColor(ContextCompat.getColor(ctx, R.color.on_surface_variant));
+            tvDesc.setTextSize(12f);
+            tvDesc.setMaxLines(2);
+            tvDesc.setPadding(0, (int) (4 * dp), 0, 0);
+            box.addView(tvDesc);
+        }
+
+        String schedule = (cls.lichHocTrongTuan != null && !cls.lichHocTrongTuan.trim().isEmpty())
+                ? cls.lichHocTrongTuan.trim()
+                : "Lịch học linh hoạt qua Google Meet / Zoom";
+        String capacity = cls.siSoToiDa != null && cls.siSoToiDa > 0
+                ? ("Sĩ số tối đa " + cls.siSoToiDa + " học viên")
+                : "Lớp nhóm tương tác 2 chiều";
+        String meta = "Lịch: " + schedule + " • " + capacity;
+
+        TextView tvMeta = new TextView(ctx);
+        tvMeta.setText(meta);
+        tvMeta.setTextColor(ContextCompat.getColor(ctx, R.color.primary));
+        tvMeta.setTextSize(12f);
+        tvMeta.setPadding(0, (int) (6 * dp), 0, 0);
+        box.addView(tvMeta);
+
+        View divider = new View(ctx);
+        LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, (int) Math.max(1f, dp)
+        );
+        divLp.topMargin = (int) (10 * dp);
+        divLp.bottomMargin = (int) (10 * dp);
+        divider.setLayoutParams(divLp);
+        divider.setBackgroundColor(ContextCompat.getColor(ctx, R.color.divider_subtle));
+        box.addView(divider);
+
+        LinearLayout footer = new LinearLayout(ctx);
+        footer.setOrientation(LinearLayout.HORIZONTAL);
+        footer.setGravity(android.view.Gravity.CENTER_VERTICAL);
+
+        String price = (cls.hocPhiMoiHocVien == null || cls.hocPhiMoiHocVien.compareTo(BigDecimal.ZERO) <= 0)
+                ? "Miễn phí"
+                : HomeModels.formatVnd(cls.hocPhiMoiHocVien);
+        TextView tvPrice = new TextView(ctx);
+        tvPrice.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        tvPrice.setText(price);
+        tvPrice.setTextColor(ContextCompat.getColor(ctx, R.color.tertiary_container));
+        tvPrice.setTextSize(16f);
+        tvPrice.setTypeface(null, android.graphics.Typeface.BOLD);
+        footer.addView(tvPrice);
+
+        com.google.android.material.button.MaterialButton btnPay =
+                new com.google.android.material.button.MaterialButton(ctx);
+        btnPay.setText("Đăng ký • PayOS");
+        btnPay.setAllCaps(false);
+        btnPay.setTextSize(12f);
+        btnPay.setTypeface(null, android.graphics.Typeface.BOLD);
+        btnPay.setTextColor(ContextCompat.getColor(ctx, R.color.white));
+        btnPay.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                ContextCompat.getColor(ctx, R.color.tertiary_container)
+        ));
+        btnPay.setCornerRadius((int) (20 * dp));
+        btnPay.setInsetTop(0);
+        btnPay.setInsetBottom(0);
+        View.OnClickListener openClassCheckout = v -> {
+            if (cls.id == null) {
+                return;
+            }
+            if (!tokenManager.isLoggedIn()) {
+                UiComponentHelper.showToastMessage(binding.getRoot(), "Vui lòng đăng nhập để đăng ký lớp học");
+                UiComponentHelper.navigateSafely(binding.getRoot(), R.id.action_tutor_detail_to_login, null);
+                return;
+            }
+            Bundle args = new Bundle();
+            args.putLong("classId", cls.id);
+            args.putString("itemTitle", title);
+            args.putString("itemSubtitle", tutorName + " • " + meta);
+            args.putString("itemPrice", price);
+            UiComponentHelper.navigateSafely(binding.getRoot(), R.id.action_tutor_detail_to_checkout, args);
+        };
+        btnPay.setOnClickListener(openClassCheckout);
+        card.setOnClickListener(openClassCheckout);
+        footer.addView(btnPay);
+
+        box.addView(footer);
+        card.addView(box);
+        return card;
     }
 
     private void bindCourses(@Nullable List<TutorDtos.TutorCourseDto> courses) {

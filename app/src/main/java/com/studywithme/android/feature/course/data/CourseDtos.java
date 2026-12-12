@@ -148,6 +148,33 @@ public final class CourseDtos {
         public String ngayGhiDanh;
     }
 
+    public static class EnrolledClassDto {
+        @SerializedName("id")
+        @Nullable
+        public Long id;
+        @SerializedName("lopHocId")
+        @Nullable
+        public Long lopHocId;
+        @SerializedName("tieuDeLop")
+        @Nullable
+        public String tieuDeLop;
+        @SerializedName("lichHocTrongTuan")
+        @Nullable
+        public String lichHocTrongTuan;
+        @SerializedName("linkPhongHoc")
+        @Nullable
+        public String linkPhongHoc;
+        @SerializedName("tenDanhMuc")
+        @Nullable
+        public String tenDanhMuc;
+        @SerializedName("tenGiangVien")
+        @Nullable
+        public String tenGiangVien;
+        @SerializedName("trangThaiThamGia")
+        @Nullable
+        public String trangThaiThamGia;
+    }
+
     public static class LearningRoomDto {
         @SerializedName("khoaHoc")
         @Nullable

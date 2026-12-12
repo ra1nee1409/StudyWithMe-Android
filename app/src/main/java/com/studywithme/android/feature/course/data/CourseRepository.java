@@ -36,6 +36,11 @@ public class CourseRepository {
     }
 
     @NonNull
+    public Call<ApiResponse<List<CourseDtos.EnrolledClassDto>>> getMyClasses() {
+        return courseApi.getMyClasses();
+    }
+
+    @NonNull
     public Call<ApiResponse<CourseDtos.LearningRoomDto>> getLearningRoom(
             @NonNull String slug,
             @Nullable Long lessonId

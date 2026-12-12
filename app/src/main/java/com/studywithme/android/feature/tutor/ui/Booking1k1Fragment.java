@@ -50,7 +50,7 @@ public class Booking1k1Fragment extends Fragment {
     private TutorDtos.ScheduleSlotDto selectedSlot = null;
     private String selectedStartIso = "";
     private String selectedEndIso = "";
-    private BigDecimal selectedFee = new BigDecimal("150000");
+    private BigDecimal selectedFee = new BigDecimal("30000");
 
     @Nullable
     @Override
@@ -221,7 +221,7 @@ public class Booking1k1Fragment extends Fragment {
             }
             BigDecimal fee = (slot.hocPhiMoiGio != null && slot.hocPhiMoiGio.compareTo(BigDecimal.ZERO) > 0)
                     ? slot.hocPhiMoiGio
-                    : new BigDecimal("150000");
+                    : new BigDecimal("30000");
             RadioButton rb = new RadioButton(requireContext());
             rb.setId(View.generateViewId());
             rb.setText(slot.displayLabel() + " (" + HomeModels.formatVnd(fee) + ")");
@@ -247,7 +247,7 @@ public class Booking1k1Fragment extends Fragment {
         selectedEndIso = range[1];
         selectedFee = (slot.hocPhiMoiGio != null && slot.hocPhiMoiGio.compareTo(BigDecimal.ZERO) > 0)
                 ? slot.hocPhiMoiGio
-                : new BigDecimal("150000");
+                : new BigDecimal("30000");
         updateSummaryUi();
     }
 
@@ -259,7 +259,7 @@ public class Booking1k1Fragment extends Fragment {
         DateTimeFormatter iso = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss", Locale.US);
         selectedStartIso = tomorrowEvening.format(iso);
         selectedEndIso = tomorrowEvening.plusMinutes(90).format(iso);
-        selectedFee = new BigDecimal("150000");
+        selectedFee = new BigDecimal("30000");
 
         RadioButton rb = new RadioButton(requireContext());
         rb.setId(View.generateViewId());

@@ -52,16 +52,40 @@ public class PayOsWebViewFragment extends Fragment {
         repository = new PaymentRepository(requireContext());
 
         String checkoutUrl = "";
+        String itemTitle = "";
+        String itemAmount = "";
+        String itemType = "";
         Bundle args = getArguments();
         if (args != null) {
             checkoutUrl = args.getString("checkoutUrl", "");
             orderCode = args.getLong("orderCode", 0L);
+            itemTitle = args.getString("itemTitle", "");
+            itemAmount = args.getString("itemAmount", "");
+            itemType = args.getString("itemType", "");
         }
         if (orderCode <= 0L) {
             Long parsed = PaymentDtos.extractOrderCodeFromUrl(checkoutUrl);
             if (parsed != null) {
                 orderCode = parsed;
             }
+        }
+        if (!itemTitle.trim().isEmpty()) {
+            binding.tvPayOsOrderTitle.setText(itemTitle.trim());
+        }
+        StringBuilder meta = new StringBuilder();
+        if (!itemType.trim().isEmpty()) {
+            meta.append(itemType.trim());
+        }
+        if (orderCode > 0L) {
+            if (meta.length() > 0) meta.append(" • ");
+            meta.append("Mã GD #").append(orderCode);
+        }
+        if (!itemAmount.trim().isEmpty()) {
+            if (meta.length() > 0) meta.append(" • ");
+            meta.append(itemAmount.trim());
+        }
+        if (meta.length() > 0) {
+            binding.tvPayOsOrderMeta.setText(meta.toString());
         }
 
         WebSettings settings = binding.webViewPayOs.getSettings();
@@ -95,6 +119,7 @@ public class PayOsWebViewFragment extends Fragment {
         });
 
         binding.btnCheckPayOsStatus.setOnClickListener(v -> checkPaymentStatus());
+        binding.btnReloadPayOsQr.setOnClickListener(v -> binding.webViewPayOs.reload());
 
         if (!checkoutUrl.isEmpty()) {
             // Map localhost callback links to emulator loopback in debug builds only
@@ -124,6 +149,12 @@ public class PayOsWebViewFragment extends Fragment {
             if (codeFromUrl != null && codeFromUrl > 0L) {
                 orderCode = codeFromUrl;
             }
+            if ("true".equalsIgnoreCase(uri.getQueryParameter("cancel"))) {
+                binding.tvPayOsStatusChip.setText("Đã hủy");
+                showBanner("Bạn đã hủy phiên thanh toán VietQR PayOS.", true);
+                return true;
+            }
+            binding.tvPayOsStatusChip.setText("Đang xác nhận...");
             checkPaymentStatus();
             return true;
         }
@@ -159,12 +190,18 @@ public class PayOsWebViewFragment extends Fragment {
                 ApiResponse<PaymentDtos.PaymentResultDto> body = response.body();
                 if (response.isSuccessful() && body != null && body.isSuccess() && body.getData() != null
                         && body.getData().thanhCong) {
+                    binding.tvPayOsStatusChip.setText("Đã thanh toán");
+                    binding.tvPayOsStatusChip.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                            ContextCompat.getColor(requireContext(), R.color.accent_cyan_subtle)
+                    ));
+                    binding.tvPayOsStatusChip.setTextColor(ContextCompat.getColor(requireContext(), R.color.status_success));
                     String msg = body.getData().thongDiep != null
                             ? body.getData().thongDiep
                             : "Thanh toán thành công! Khóa học/ca học đã được kích hoạt.";
                     showBanner(msg, false);
                     UiComponentHelper.showToastMessage(binding.getRoot(), msg);
                 } else {
+                    binding.tvPayOsStatusChip.setText("Chờ xác nhận");
                     String err;
                     if (body != null && body.getData() != null && body.getData().thongDiep != null
                             && !body.getData().thongDiep.trim().isEmpty()) {

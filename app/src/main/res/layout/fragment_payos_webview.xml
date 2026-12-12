@@ -6,6 +6,57 @@
     android:background="@color/surface"
     android:orientation="vertical">
 
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/surface_card"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="10dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvPayOsOrderTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Cổng thanh toán VietQR PayOS"
+                android:textColor="@color/on_surface"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvPayOsStatusChip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_pill_chip"
+                android:backgroundTint="@color/accent_coral_subtle"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="3dp"
+                android:text="Chờ quét VietQR"
+                android:textColor="@color/tertiary_container"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvPayOsOrderMeta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="Quét mã QR bằng ứng dụng ngân hàng để tự động kích hoạt"
+            android:textColor="@color/on_surface_variant"
+            android:textSize="12sp" />
+    </LinearLayout>
+
     <ProgressBar
         android:id="@+id/progressPayOsWeb"
         style="?android:attr/progressBarStyleHorizontal"
@@ -41,9 +92,23 @@
         android:padding="12dp">
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnCheckPayOsStatus"
-            android:layout_width="match_parent"
+            android:id="@+id/btnReloadPayOsQr"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="wrap_content"
             android:layout_height="46dp"
+            android:layout_marginEnd="8dp"
+            android:text="Tải lại"
+            android:textAllCaps="false"
+            android:textColor="@color/primary"
+            android:textStyle="bold"
+            app:cornerRadius="23dp"
+            app:strokeColor="@color/primary" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCheckPayOsStatus"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_weight="1"
             android:text="Kiểm tra trạng thái thanh toán"
             android:textAllCaps="false"
             android:textColor="@color/white"

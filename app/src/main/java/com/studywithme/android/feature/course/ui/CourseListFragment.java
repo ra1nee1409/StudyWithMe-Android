@@ -55,6 +55,7 @@ public class CourseListFragment extends Fragment {
     private final List<TutorDtos.Booking1k1Dto> activeBookings = new ArrayList<>();
     private final List<TutorDtos.Booking1k1Dto> finishedBookings = new ArrayList<>();
     private final List<CourseDtos.EnrolledCourseDto> enrolledCourses = new ArrayList<>();
+    private final List<CourseDtos.EnrolledClassDto> enrolledClasses = new ArrayList<>();
 
     @Nullable
     @Override
@@ -192,13 +193,38 @@ public class CourseListFragment extends Fragment {
                 }
             }
         });
+
+        courseRepository.getMyClasses().enqueue(new Callback<ApiResponse<List<CourseDtos.EnrolledClassDto>>>() {
+            @Override
+            public void onResponse(
+                    @NonNull Call<ApiResponse<List<CourseDtos.EnrolledClassDto>>> call,
+                    @NonNull Response<ApiResponse<List<CourseDtos.EnrolledClassDto>>> response
+            ) {
+                if (binding == null) {
+                    return;
+                }
+                ApiResponse<List<CourseDtos.EnrolledClassDto>> body = response.body();
+                enrolledClasses.clear();
+                if (response.isSuccessful() && body != null && body.isSuccess() && body.getData() != null) {
+                    enrolledClasses.addAll(body.getData());
+                }
+                updateLiveTabCountsAndRender();
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<ApiResponse<List<CourseDtos.EnrolledClassDto>>> call, @NonNull Throwable t) {
+                if (binding != null) {
+                    updateLiveTabCountsAndRender();
+                }
+            }
+        });
     }
 
     private void updateLiveTabCountsAndRender() {
         if (binding == null || !tokenManager.isLoggedIn()) {
             return;
         }
-        binding.tabActiveClasses.setText(String.format(Locale.US, "Ca 1-1 (%d)", activeBookings.size()));
+        binding.tabActiveClasses.setText(String.format(Locale.US, "Đang học (%d)", activeBookings.size() + enrolledClasses.size()));
         binding.tabUpcomingClasses.setText(String.format(Locale.US, "Khóa học (%d)", enrolledCourses.size()));
         binding.tabCompletedClasses.setText(String.format(Locale.US, "Đã xong (%d)", finishedBookings.size()));
         selectTab(selectedTabIndex);
@@ -232,13 +258,16 @@ public class CourseListFragment extends Fragment {
         binding.layoutLiveSyncContainer.removeAllViews();
 
         if (index == 0) {
-            if (activeBookings.isEmpty()) {
+            if (activeBookings.isEmpty() && enrolledClasses.isEmpty()) {
                 binding.layoutLiveSyncContainer.setVisibility(View.GONE);
                 binding.layoutEmptyClasses.setVisibility(View.VISIBLE);
-                binding.tvEmptyClassTitle.setText("Bạn chưa có ca học 1-1 nào\nđang chờ hoặc sắp diễn ra");
+                binding.tvEmptyClassTitle.setText("Bạn chưa có lớp học trực tuyến\nhoặc ca 1-1 nào đang diễn ra");
             } else {
                 binding.layoutEmptyClasses.setVisibility(View.GONE);
                 binding.layoutLiveSyncContainer.setVisibility(View.VISIBLE);
+                for (CourseDtos.EnrolledClassDto cls : enrolledClasses) {
+                    binding.layoutLiveSyncContainer.addView(buildEnrolledClassCard(cls));
+                }
                 for (TutorDtos.Booking1k1Dto booking : activeBookings) {
                     binding.layoutLiveSyncContainer.addView(buildBookingCard(booking));
                 }
@@ -409,6 +438,61 @@ public class CourseListFragment extends Fragment {
             args.putString("courseSlug", course.duongDanSlug.trim());
             UiComponentHelper.navigateSafely(binding.getRoot(), R.id.action_course_list_to_player, args);
         }));
+
+        card.addView(box);
+        return card;
+    }
+
+    @NonNull
+    private View buildEnrolledClassCard(@NonNull CourseDtos.EnrolledClassDto cls) {
+        Context ctx = requireContext();
+        float dp = ctx.getResources().getDisplayMetrics().density;
+
+        MaterialCardView card = new MaterialCardView(ctx);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        lp.bottomMargin = (int) (12 * dp);
+        card.setLayoutParams(lp);
+        card.setCardBackgroundColor(ContextCompat.getColor(ctx, R.color.surface_card));
+        card.setRadius(16 * dp);
+        card.setCardElevation(2 * dp);
+        card.setStrokeColor(ContextCompat.getColor(ctx, R.color.divider_subtle));
+        card.setStrokeWidth((int) dp);
+
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (14 * dp);
+        box.setPadding(pad, pad, pad, pad);
+
+        TextView tvBadge = new TextView(ctx);
+        tvBadge.setText("LỚP TRỰC TUYẾN • ĐÃ GHI DANH");
+        tvBadge.setTextColor(ContextCompat.getColor(ctx, R.color.status_success));
+        tvBadge.setTextSize(11f);
+        tvBadge.setTypeface(null, Typeface.BOLD);
+        box.addView(tvBadge);
+
+        TextView tvTitle = new TextView(ctx);
+        tvTitle.setText(cls.tieuDeLop != null ? cls.tieuDeLop : "Lớp học trực tuyến");
+        tvTitle.setTextColor(ContextCompat.getColor(ctx, R.color.on_surface));
+        tvTitle.setTextSize(15f);
+        tvTitle.setTypeface(null, Typeface.BOLD);
+        tvTitle.setPadding(0, (int) (4 * dp), 0, 0);
+        box.addView(tvTitle);
+
+        String sub = (cls.tenGiangVien != null ? cls.tenGiangVien : "Gia sư StudyWithMe")
+                + (cls.lichHocTrongTuan != null && !cls.lichHocTrongTuan.trim().isEmpty()
+                ? " • " + cls.lichHocTrongTuan.trim() : "");
+        TextView tvSub = new TextView(ctx);
+        tvSub.setText(sub);
+        tvSub.setTextColor(ContextCompat.getColor(ctx, R.color.on_surface_variant));
+        tvSub.setTextSize(12f);
+        tvSub.setPadding(0, (int) (4 * dp), 0, (int) (10 * dp));
+        box.addView(tvSub);
+
+        if (cls.linkPhongHoc != null && !cls.linkPhongHoc.trim().isEmpty()) {
+            box.addView(actionButton("Vào phòng học", R.color.primary, v -> openExternalLink(cls.linkPhongHoc)));
+        }
 
         card.addView(box);
         return card;
