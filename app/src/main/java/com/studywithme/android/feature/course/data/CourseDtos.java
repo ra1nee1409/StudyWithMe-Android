@@ -316,6 +316,18 @@ public final class CourseDtos {
     }
 
     @NonNull
+    public static String formatChapterTitle(int index, @Nullable String rawTitle) {
+        String trimmed = rawTitle != null ? rawTitle.trim() : "";
+        if (trimmed.isEmpty()) {
+            return "Chương " + (index + 1);
+        }
+        if (trimmed.toLowerCase(Locale.ROOT).startsWith("chương ")) {
+            return trimmed;
+        }
+        return "Chương " + (index + 1) + ": " + trimmed;
+    }
+
+    @NonNull
     public static String buildEmbedHtml(@Nullable String embedUrl) {
         if (embedUrl == null) {
             return "";

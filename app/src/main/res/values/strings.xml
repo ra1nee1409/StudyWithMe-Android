@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">StudyWithMe</string>
-    <string name="brand_tagline">Học tập thông minh</string>
+    <string name="brand_tagline">Gia sư 1-1 &amp; Khóa học</string>
 
     <!-- Bottom Navigation -->
     <string name="nav_home">Trang chủ</string>
@@ -88,14 +88,14 @@
     <string name="why_2_title">Báo cáo sau 90 phút</string>
     <string name="why_2_desc">Cập nhật chi tiết kết quả và bài tập tự động ngay trên ứng dụng.</string>
     <string name="why_3_title">Cam kết tiến bộ</string>
-    <string name="why_3_desc" formatted="false">Hoàn tiền 100% học phí nếu không cải thiện kết quả sau 1 tháng.</string>
+    <string name="why_3_desc" formatted="false">Theo dõi kết quả sau mỗi buổi học cùng nhận xét chi tiết từ gia sư.</string>
     <string name="why_4_title">Đổi gia sư miễn phí</string>
     <string name="why_4_desc">Linh hoạt thay đổi giáo viên phù hợp với phong cách và mục tiêu học tập.</string>
 
     <!-- Bottom CTA Banner -->
-    <string name="bottom_cta_title">Đăng ký học thử 0đ</string>
-    <string name="bottom_cta_subtitle">Xếp lịch hẹn với gia sư trong 15 phút</string>
-    <string name="bottom_cta_btn">Nhận lịch học miễn phí</string>
+    <string name="bottom_cta_title">Đặt lịch học thử 1-kèm-1</string>
+    <string name="bottom_cta_subtitle">Chọn khung giờ rảnh phù hợp với lịch của bạn</string>
+    <string name="bottom_cta_btn">Xem lịch gia sư</string>
     <string name="hotline_number">1900 8888</string>
     <string name="hotline_uri">tel:19008888</string>
 </resources>

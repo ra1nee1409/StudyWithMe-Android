@@ -17,6 +17,7 @@ public class TokenManager {
     private static final String KEY_ROLE = "user_role";
     private static final String KEY_EMAIL = "user_email";
     private static final String KEY_FULL_NAME = "user_full_name";
+    private static final String KEY_REMINDERS_ENABLED = "reminders_enabled";
 
     private final SharedPreferences sharedPreferences;
 
@@ -77,6 +78,14 @@ public class TokenManager {
     public boolean isLoggedIn() {
         String token = getAccessToken();
         return token != null && !token.trim().isEmpty();
+    }
+
+    public void setRemindersEnabled(boolean enabled) {
+        sharedPreferences.edit().putBoolean(KEY_REMINDERS_ENABLED, enabled).apply();
+    }
+
+    public boolean isRemindersEnabled() {
+        return sharedPreferences.getBoolean(KEY_REMINDERS_ENABLED, true);
     }
 
     public void clearSession() {

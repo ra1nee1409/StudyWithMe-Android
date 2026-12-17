@@ -1,6 +1,7 @@
 package com.studywithme.android;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -154,6 +155,12 @@ public class HomeScreenUiTest {
         UiTestSupport.selectTabAndWait(scenario, R.id.profileFragment);
         scenario.onActivity(a -> {
             assertNotNull(a.findViewById(R.id.btnTopUpSessions));
+            android.widget.CompoundButton sw = a.findViewById(R.id.switchReminders);
+            assertTrue(sw.isChecked());
+            sw.performClick();
+            assertFalse(NetworkModule.provideTokenManager(a).isRemindersEnabled());
+            sw.performClick();
+            assertTrue(NetworkModule.provideTokenManager(a).isRemindersEnabled());
             a.findViewById(R.id.btnLogout).performClick();
         });
         UiTestSupport.waitForDestination(scenario, R.id.loginFragment);

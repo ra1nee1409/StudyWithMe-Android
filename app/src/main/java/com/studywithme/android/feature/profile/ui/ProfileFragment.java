@@ -92,12 +92,14 @@ public class ProfileFragment extends Fragment {
         binding.rowPolicy.setOnClickListener(v ->
                 UiComponentHelper.showToastMessage(binding.getRoot(), "Cam kết hoàn tiền 100% trong 30 ngày đầu")
         );
-        binding.switchReminders.setOnCheckedChangeListener((buttonView, isChecked) ->
-                UiComponentHelper.showToastMessage(
-                        binding.getRoot(),
-                        isChecked ? "Đã bật nhắc lịch học trước 30 phút" : "Đã tắt nhắc lịch học"
-                )
-        );
+        binding.switchReminders.setChecked(tokenManager.isRemindersEnabled());
+        binding.switchReminders.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            tokenManager.setRemindersEnabled(isChecked);
+            UiComponentHelper.showToastMessage(
+                    binding.getRoot(),
+                    isChecked ? "Đã bật nhắc lịch học trước 30 phút" : "Đã tắt nhắc lịch học"
+            );
+        });
 
         binding.rowChangePassword.setOnClickListener(v -> {
             if (!requireLoggedIn()) {
@@ -262,7 +264,7 @@ public class ProfileFragment extends Fragment {
             String email = tokenManager.getEmail();
             binding.tvProfileName.setText(name != null && !name.isEmpty() ? name : "Học viên StudyWithMe");
             binding.tvProfileSubtitle.setText("Học viên đã đăng nhập");
-            binding.tvProfileContact.setText(email != null && !email.isEmpty() ? email + " •" : "Tài khoản xác thực •");
+            binding.tvProfileContact.setText(email != null && !email.isEmpty() ? email : "Tài khoản đã xác thực");
             binding.ivProfileVerified.setVisibility(View.VISIBLE);
 
             binding.btnLogout.setBackgroundTintList(
@@ -276,7 +278,7 @@ public class ProfileFragment extends Fragment {
         } else {
             binding.tvProfileName.setText("Khách StudyWithMe");
             binding.tvProfileSubtitle.setText("Đăng nhập để đồng bộ lớp học & lịch 1-1");
-            binding.tvProfileContact.setText("Chế độ xem thử •");
+            binding.tvProfileContact.setText("Chế độ xem thử");
             binding.ivProfileVerified.setVisibility(View.GONE);
             binding.tvStatBookingsCount.setText("0 ca học");
             binding.tvStatCoursesCount.setText("0 khóa học");

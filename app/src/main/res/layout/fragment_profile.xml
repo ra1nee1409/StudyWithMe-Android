@@ -201,23 +201,16 @@
                         android:layout_marginStart="8dp"
                         android:layout_weight="1"
                         android:fontFamily="sans-serif-medium"
-                        android:letterSpacing="0.03"
-                        android:text="THỐNG KÊ HỌC TẬP"
+                        android:text="Thống kê học tập"
                         android:textColor="@color/white_90"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:textSize="13sp" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/bg_pill_chip"
-                        android:backgroundTint="@color/white_15"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="3dp"
-                        android:text="HỌC VIÊN"
-                        android:textColor="@color/white"
-                        android:textSize="9sp"
-                        android:textStyle="bold" />
+                        android:text="Học viên"
+                        android:textColor="@color/primary_fixed"
+                        android:textSize="12sp" />
                 </LinearLayout>
 
                 <!-- 2 Metric Boxes -->
@@ -330,32 +323,14 @@
         </com.google.android.material.card.MaterialCardView>
 
         <!-- 3. Learning Journey Section -->
-        <LinearLayout
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:fontFamily="sans-serif-medium"
-                android:letterSpacing="0.03"
-                android:text="HÀNH TRÌNH HỌC TẬP"
-                android:textColor="@color/on_surface_variant"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Đang tiến bộ đều đặn ↗"
-                android:textColor="@color/primary"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+            android:fontFamily="sans-serif-medium"
+            android:text="Hành trình học tập"
+            android:textColor="@color/on_surface_variant"
+            android:textSize="13sp" />
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
@@ -421,7 +396,7 @@
                             android:layout_marginTop="2dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Mục tiêu: Đỗ Chuyên Toán &amp; IELTS 6.5+"
+                            android:text="Cập nhật thông tin cá nhân và mục tiêu học tập"
                             android:textColor="@color/on_surface_variant"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -489,17 +464,10 @@
                             android:layout_marginTop="2dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Mới cập nhật: Cô Lê Hoàng Yến (Toán 9)"
+                            android:text="Xem đánh giá và ghi chú sau mỗi buổi học"
                             android:textColor="@color/on_surface_variant"
                             android:textSize="11sp" />
                     </LinearLayout>
-
-                    <View
-                        android:layout_width="8dp"
-                        android:layout_height="8dp"
-                        android:layout_marginEnd="6dp"
-                        android:background="@drawable/bg_circle_shape"
-                        android:backgroundTint="@color/tertiary_container" />
 
                     <ImageView
                         android:layout_width="18dp"

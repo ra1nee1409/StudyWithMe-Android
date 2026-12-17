@@ -45,6 +45,10 @@ public class WbsFeaturesUnitTest {
         assertEquals("Video", CourseDtos.formatDuration(0));
         assertEquals("Video", CourseDtos.formatDuration(null));
 
+        assertEquals("Chương 1: Hàm số", CourseDtos.formatChapterTitle(0, "Hàm số"));
+        assertEquals("Chương 1: Tổng quan", CourseDtos.formatChapterTitle(0, "Chương 1: Tổng quan"));
+        assertEquals("Chương 2", CourseDtos.formatChapterTitle(1, "   "));
+
         CourseDtos.CourseDetailDto detail = new CourseDtos.CourseDetailDto();
         detail.giaGoc = new BigDecimal("1500000");
         assertEquals(new BigDecimal("1500000"), detail.getEffectivePrice());

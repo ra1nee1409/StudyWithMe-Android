@@ -18,18 +18,18 @@
 
         <ImageView
             android:id="@+id/ivLoginLogo"
-            android:layout_width="108dp"
-            android:layout_height="108dp"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
             android:contentDescription="@string/app_name"
             android:scaleType="fitCenter"
-            android:src="@drawable/brand_logo_full" />
+            android:src="@drawable/brand_logo_mark" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="16dp"
             android:fontFamily="sans-serif-medium"
-            android:text="Chào mừng trở lại!"
+            android:text="Đăng nhập tài khoản"
             android:textColor="@color/on_surface"
             android:textSize="22sp"
             android:textStyle="bold" />
@@ -39,7 +39,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:gravity="center"
-            android:text="Đăng nhập để theo dõi lớp học, lịch 1-1 và tin nhắn gia sư"
+            android:text="Theo dõi lớp học, lịch 1-1 và tin nhắn gia sư"
             android:textColor="@color/on_surface_variant"
             android:textSize="13sp" />
 
@@ -55,17 +55,18 @@
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
+            android:layout_marginTop="16dp"
             app:cardBackgroundColor="@color/surface_card"
-            app:cardCornerRadius="18dp"
-            app:cardElevation="1.5dp"
-            app:strokeWidth="0dp">
+            app:cardCornerRadius="12dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/divider_subtle"
+            app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="18dp">
+                android:padding="16dp">
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/tilLoginEmail"

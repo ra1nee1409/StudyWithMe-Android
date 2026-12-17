@@ -185,7 +185,7 @@ public class CourseDetailFragment extends Fragment {
             box.setPadding(pad, pad, pad, pad);
 
             TextView tvChapter = new TextView(ctx);
-            tvChapter.setText("Chương " + (i + 1) + ": " + (ch.tieuDeChuong != null ? ch.tieuDeChuong : ""));
+            tvChapter.setText(CourseDtos.formatChapterTitle(i, ch.tieuDeChuong));
             tvChapter.setTextColor(ContextCompat.getColor(ctx, R.color.on_surface));
             tvChapter.setTextSize(14f);
             tvChapter.setTypeface(null, Typeface.BOLD);
