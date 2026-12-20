@@ -55,7 +55,8 @@ public class AuthRepository {
                     data.getUserIdAsString(),
                     data.email,
                     data.hoTen,
-                    data.getPrimaryRole()
+                    data.getPrimaryRole(),
+                    data.anhDaiDien
             );
         }
     }

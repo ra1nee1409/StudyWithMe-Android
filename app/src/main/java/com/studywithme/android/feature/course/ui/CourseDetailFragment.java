@@ -208,7 +208,9 @@ public class CourseDetailFragment extends Fragment {
                     tvLesson.setTextSize(13f);
                     tvLesson.setPadding(0, (int) (6 * dp), 0, 0);
                     if (preview && lesson.id != null) {
-                        tvLesson.setOnClickListener(v -> openLearningPlayer(lesson.id));
+                        final String previewUrl = lesson.linkVideo != null ? lesson.linkVideo.trim() : "";
+                        final String previewTitle = title;
+                        tvLesson.setOnClickListener(v -> openPreviewLesson(lesson.id, previewTitle, previewUrl));
                     }
                     box.addView(tvLesson);
                 }
@@ -234,6 +236,25 @@ public class CourseDetailFragment extends Fragment {
         BigDecimal price = loadedCourse.getEffectivePrice();
         args.putString("itemPrice", price.compareTo(BigDecimal.ZERO) <= 0 ? "Miễn phí" : HomeModels.formatVnd(price));
         UiComponentHelper.navigateSafely(binding.getRoot(), R.id.action_course_detail_to_checkout, args);
+    }
+
+    private void openPreviewLesson(long lessonId, @NonNull String lessonTitle, @NonNull String videoUrl) {
+        if (binding == null) {
+            return;
+        }
+        if (videoUrl.isEmpty()) {
+            UiComponentHelper.showToastMessage(binding.getRoot(), "Bài học thử này hiện chưa có video.");
+            return;
+        }
+        Bundle args = new Bundle();
+        args.putString("courseSlug", courseSlug);
+        args.putLong("lessonId", lessonId);
+        args.putString("previewVideoUrl", videoUrl);
+        args.putString("previewLessonTitle", lessonTitle);
+        if (loadedCourse != null && loadedCourse.tieuDe != null) {
+            args.putString("previewCourseTitle", loadedCourse.tieuDe);
+        }
+        UiComponentHelper.navigateSafely(binding.getRoot(), R.id.action_course_detail_to_player, args);
     }
 
     private void openLearningPlayer(@Nullable Long lessonId) {

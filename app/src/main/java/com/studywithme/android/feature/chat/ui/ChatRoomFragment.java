@@ -45,6 +45,7 @@ public class ChatRoomFragment extends Fragment {
     @Nullable
     private String serverConversationId = null;
     private long targetUserId = 0L;
+    private long currentUserId = 0L;
     private String peerName = "Phòng chat";
 
     @Nullable
@@ -76,8 +77,8 @@ public class ChatRoomFragment extends Fragment {
         }
         binding.tvChatPeerName.setText(peerName);
 
-        long currentUid = parseLongSafe(tokenManager.getUserId());
-        adapter = new ChatMessageAdapter(currentUid);
+        currentUserId = parseLongSafe(tokenManager.getUserId());
+        adapter = new ChatMessageAdapter(currentUserId);
         LinearLayoutManager lm = new LinearLayoutManager(requireContext());
         lm.setStackFromEnd(true);
         binding.rvChatMessages.setLayoutManager(lm);
@@ -166,7 +167,7 @@ public class ChatRoomFragment extends Fragment {
                     messages.clear();
                     messages.addAll(body.getData());
                     for (ChatDtos.MessageDto m : existing) {
-                        appendIfNotDuplicate(m);
+                        addIfNotDuplicate(m);
                     }
                     submitMessages();
                     markReadQuietly(convId);
@@ -205,7 +206,9 @@ public class ChatRoomFragment extends Fragment {
                                 return;
                             }
                             appendIfNotDuplicate(incoming);
-                            markReadQuietly(convId);
+                            if (incoming.nguoiGuiId == null || incoming.nguoiGuiId != currentUserId) {
+                                markReadQuietly(convId);
+                            }
                         });
                     }
                 } catch (Exception ignored) {
@@ -216,7 +219,8 @@ public class ChatRoomFragment extends Fragment {
             public void onError(@NonNull Throwable throwable) {
                 mainHandler.post(() -> {
                     if (binding != null) {
-                        binding.tvChatConnectionStatus.setText("Chế độ REST (chưa kết nối WebSocket)");
+                        binding.tvChatConnectionStatus.setText("Mất kết nối realtime — đang thử lại...");
+                        scheduleReconnect(convId);
                     }
                 });
             }
@@ -226,10 +230,40 @@ public class ChatRoomFragment extends Fragment {
                 mainHandler.post(() -> {
                     if (binding != null) {
                         binding.tvChatConnectionStatus.setText("Đã ngắt kết nối realtime");
+                        scheduleReconnect(convId);
                     }
                 });
             }
         });
+    }
+
+    private boolean roomInitializedOnce = false;
+    private boolean reconnectScheduled = false;
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (!roomInitializedOnce) {
+            roomInitializedOnce = true;
+            return;
+        }
+        if (binding != null && tokenManager != null && tokenManager.isLoggedIn()
+                && serverConversationId != null && !serverConversationId.trim().isEmpty()) {
+            loadHistoryAndSubscribe(serverConversationId);
+        }
+    }
+
+    private void scheduleReconnect(@NonNull String convId) {
+        if (reconnectScheduled || binding == null || !isResumed()) {
+            return;
+        }
+        reconnectScheduled = true;
+        mainHandler.postDelayed(() -> {
+            reconnectScheduled = false;
+            if (binding != null && isResumed() && tokenManager != null && tokenManager.isLoggedIn()) {
+                loadHistoryAndSubscribe(convId);
+            }
+        }, 3000L);
     }
 
     private void sendCurrentMessage() {
@@ -280,16 +314,22 @@ public class ChatRoomFragment extends Fragment {
         });
     }
 
-    private void appendIfNotDuplicate(@NonNull ChatDtos.MessageDto incoming) {
+    private boolean addIfNotDuplicate(@NonNull ChatDtos.MessageDto incoming) {
         if (incoming.id != null) {
             for (ChatDtos.MessageDto existing : messages) {
                 if (incoming.id.equals(existing.id)) {
-                    return;
+                    return false;
                 }
             }
         }
         messages.add(incoming);
-        submitMessages();
+        return true;
+    }
+
+    private void appendIfNotDuplicate(@NonNull ChatDtos.MessageDto incoming) {
+        if (addIfNotDuplicate(incoming)) {
+            submitMessages();
+        }
     }
 
     private void submitMessages() {

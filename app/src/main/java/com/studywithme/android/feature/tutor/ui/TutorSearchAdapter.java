@@ -168,6 +168,8 @@ public class TutorSearchAdapter
                 binding.ivAvatar.setPadding(0, 0, 0, 0);
                 NetworkImageLoader.load(binding.ivAvatar, item.avatarUrl, R.drawable.ic_person);
             } else {
+                int pad = Math.round(10f * ctx.getResources().getDisplayMetrics().density);
+                binding.ivAvatar.setPadding(pad, pad, pad, pad);
                 binding.ivAvatar.setImageResource(R.drawable.ic_person);
                 binding.ivAvatar.setImageTintList(ColorStateList.valueOf(ContextCompat.getColor(
                         ctx, item.warmBadge ? R.color.tertiary : R.color.primary

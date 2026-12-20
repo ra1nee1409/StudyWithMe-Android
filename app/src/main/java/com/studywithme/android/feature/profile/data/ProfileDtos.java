@@ -117,8 +117,8 @@ public final class ProfileDtos {
         if (cur.isEmpty()) {
             return "Vui lòng nhập mật khẩu hiện tại";
         }
-        if (next.length() < 6) {
-            return "Mật khẩu mới phải có ít nhất 6 ký tự";
+        if (next.length() < 6 || next.length() > 32) {
+            return "Mật khẩu mới phải từ 6 đến 32 ký tự";
         }
         if (next.equals(cur)) {
             return "Mật khẩu mới phải khác mật khẩu hiện tại";

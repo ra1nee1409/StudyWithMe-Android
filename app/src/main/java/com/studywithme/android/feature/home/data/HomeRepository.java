@@ -126,17 +126,18 @@ public class HomeRepository {
                 if (list == null || list.isEmpty()) {
                     return;
                 }
+                Map<Long, BigDecimal> inlineFees = new ConcurrentHashMap<>();
+                for (HomeModels.FeaturedTutorDto t : list) {
+                    if (t != null && t.id != null && t.giaThapNhat != null
+                            && t.giaThapNhat.compareTo(BigDecimal.ZERO) > 0) {
+                        inlineFees.put(t.id, t.giaThapNhat);
+                    }
+                }
                 synchronized (state) {
                     state.syncedAny = true;
-                    state.tutors = HomeModels.mapTutorsFromApi(list, Collections.emptyMap());
+                    state.tutors = HomeModels.mapTutorsFromApi(list, inlineFees);
                 }
                 callback.onUpdated(state.toUiData());
-                fetchTutorPrices(list, fees -> {
-                    synchronized (state) {
-                        state.tutors = HomeModels.mapTutorsFromApi(list, fees);
-                    }
-                    callback.onUpdated(state.toUiData());
-                });
             }
 
             @Override
@@ -186,64 +187,6 @@ public class HomeRepository {
                 @Override
                 public void onFailure(@NonNull Call<ApiResponse<Map<String, Long>>> call, @NonNull Throwable t) {
                     // Ignore unread count failure.
-                }
-            });
-        }
-    }
-
-    private interface FeesCallback {
-        void onComplete(@NonNull Map<Long, BigDecimal> lowestFees);
-    }
-
-    private void fetchTutorPrices(
-            @NonNull List<HomeModels.FeaturedTutorDto> tutors,
-            @NonNull FeesCallback callback
-    ) {
-        Map<Long, BigDecimal> lowestFees = new ConcurrentHashMap<>();
-        AtomicInteger remaining = new AtomicInteger(tutors.size());
-
-        for (HomeModels.FeaturedTutorDto tutor : tutors) {
-            if (tutor == null || tutor.id == null) {
-                if (remaining.decrementAndGet() == 0) {
-                    callback.onComplete(lowestFees);
-                }
-                continue;
-            }
-            long tutorId = tutor.id;
-            homeApi.getTutorClasses(tutorId).enqueue(new Callback<ApiResponse<List<HomeModels.TutorClassDto>>>() {
-                @Override
-                public void onResponse(
-                        @NonNull Call<ApiResponse<List<HomeModels.TutorClassDto>>> call,
-                        @NonNull Response<ApiResponse<List<HomeModels.TutorClassDto>>> response
-                ) {
-                    List<HomeModels.TutorClassDto> classes = extractData(response);
-                    if (classes != null) {
-                        BigDecimal minFee = null;
-                        for (HomeModels.TutorClassDto cls : classes) {
-                            if (cls != null && cls.hocPhiMoiHocVien != null
-                                    && cls.hocPhiMoiHocVien.compareTo(BigDecimal.ZERO) > 0) {
-                                if (minFee == null || cls.hocPhiMoiHocVien.compareTo(minFee) < 0) {
-                                    minFee = cls.hocPhiMoiHocVien;
-                                }
-                            }
-                        }
-                        if (minFee != null) {
-                            lowestFees.put(tutorId, minFee);
-                        }
-                    }
-                    if (remaining.decrementAndGet() == 0 && !lowestFees.isEmpty()) {
-                        callback.onComplete(lowestFees);
-                    }
-                }
-
-                @Override
-                public void onFailure(
-                        @NonNull Call<ApiResponse<List<HomeModels.TutorClassDto>>> call,
-                        @NonNull Throwable t
-                ) {
-                    if (remaining.decrementAndGet() == 0 && !lowestFees.isEmpty()) {
-                        callback.onComplete(lowestFees);
-                    }
                 }
             });
         }

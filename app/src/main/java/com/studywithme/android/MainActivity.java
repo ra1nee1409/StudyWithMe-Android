@@ -14,6 +14,8 @@ import androidx.navigation.ui.AppBarConfiguration;
 import androidx.navigation.ui.NavigationUI;
 
 import com.studywithme.android.core.navigation.NavigationHelper;
+import com.studywithme.android.core.network.AuthInterceptor;
+import com.studywithme.android.core.ui.components.UiComponentHelper;
 import com.studywithme.android.databinding.ActivityMainBinding;
 
 public class MainActivity extends AppCompatActivity {
@@ -32,9 +34,25 @@ public class MainActivity extends AppCompatActivity {
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.main, (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, Math.max(systemBars.bottom, ime.bottom));
             return insets;
         });
+
+        AuthInterceptor.setSessionExpiredListener(() -> runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed() || navController == null || binding == null) {
+                return;
+            }
+            if (navController.getCurrentDestination() != null
+                    && navController.getCurrentDestination().getId() == R.id.loginFragment) {
+                return;
+            }
+            UiComponentHelper.showToastMessage(binding.getRoot(), "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+            try {
+                navController.navigate(R.id.loginFragment);
+            } catch (IllegalArgumentException | IllegalStateException ignored) {
+            }
+        }));
 
         setSupportActionBar(binding.toolbar);
 
@@ -101,6 +119,12 @@ public class MainActivity extends AppCompatActivity {
         if (binding != null) {
             binding.bottomNavigation.setSelectedItemId(destinationId);
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        AuthInterceptor.setSessionExpiredListener(null);
+        super.onDestroy();
     }
 
     @Override

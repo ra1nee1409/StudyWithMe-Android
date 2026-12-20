@@ -153,9 +153,12 @@ public class ProfileFragment extends Fragment {
                                 p.id != null ? String.valueOf(p.id) : tokenManager.getUserId(),
                                 p.email != null ? p.email : tokenManager.getEmail(),
                                 p.hoTen,
-                                tokenManager.getRole()
+                                tokenManager.getRole(),
+                                p.anhDaiDien
                         );
                     }
+                    renderSessionState();
+                } else if (response.code() == 401) {
                     renderSessionState();
                 }
             }
@@ -266,6 +269,19 @@ public class ProfileFragment extends Fragment {
             binding.tvProfileSubtitle.setText("Học viên đã đăng nhập");
             binding.tvProfileContact.setText(email != null && !email.isEmpty() ? email : "Tài khoản đã xác thực");
             binding.ivProfileVerified.setVisibility(View.VISIBLE);
+            String avatarUrl = tokenManager.getAvatarUrl();
+            if (avatarUrl != null && !avatarUrl.trim().isEmpty()) {
+                binding.ivProfileAvatar.setImageTintList(null);
+                binding.ivProfileAvatar.setPadding(0, 0, 0, 0);
+                com.studywithme.android.core.ui.NetworkImageLoader.load(
+                        binding.ivProfileAvatar, avatarUrl, R.drawable.ic_person
+                );
+            } else {
+                int pad = Math.round(16f * ctx.getResources().getDisplayMetrics().density);
+                binding.ivProfileAvatar.setPadding(pad, pad, pad, pad);
+                binding.ivProfileAvatar.setImageResource(R.drawable.ic_person);
+                binding.ivProfileAvatar.setImageTintList(ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.primary)));
+            }
 
             binding.btnLogout.setBackgroundTintList(
                     ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.error_container))
@@ -280,6 +296,10 @@ public class ProfileFragment extends Fragment {
             binding.tvProfileSubtitle.setText("Đăng nhập để đồng bộ lớp học & lịch 1-1");
             binding.tvProfileContact.setText("Chế độ xem thử");
             binding.ivProfileVerified.setVisibility(View.GONE);
+            int pad = Math.round(16f * ctx.getResources().getDisplayMetrics().density);
+            binding.ivProfileAvatar.setPadding(pad, pad, pad, pad);
+            binding.ivProfileAvatar.setImageResource(R.drawable.ic_person);
+            binding.ivProfileAvatar.setImageTintList(ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.primary)));
             binding.tvStatBookingsCount.setText("0 ca học");
             binding.tvStatCoursesCount.setText("0 khóa học");
             binding.tvProfileOrderCount.setText("0 đơn hàng ›");

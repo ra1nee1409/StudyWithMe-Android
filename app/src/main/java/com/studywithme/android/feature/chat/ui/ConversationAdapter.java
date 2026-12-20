@@ -82,6 +82,9 @@ public class ConversationAdapter
             new DiffUtil.ItemCallback<ConversationItem>() {
                 @Override
                 public boolean areItemsTheSame(@NonNull ConversationItem oldItem, @NonNull ConversationItem newItem) {
+                    if (oldItem.serverConversationId != null && newItem.serverConversationId != null) {
+                        return oldItem.serverConversationId.equals(newItem.serverConversationId);
+                    }
                     return oldItem.id == newItem.id;
                 }
 
@@ -89,6 +92,7 @@ public class ConversationAdapter
                 public boolean areContentsTheSame(@NonNull ConversationItem oldItem, @NonNull ConversationItem newItem) {
                     return oldItem.unreadCount == newItem.unreadCount
                             && oldItem.online == newItem.online
+                            && oldItem.name.equals(newItem.name)
                             && oldItem.lastMessage.equals(newItem.lastMessage)
                             && oldItem.timestamp.equals(newItem.timestamp);
                 }

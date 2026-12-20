@@ -43,6 +43,7 @@ public class NotificationFragment extends Fragment {
     private TokenManager tokenManager;
     private StompChatClient stompClient;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final com.google.gson.Gson gson = new com.google.gson.Gson();
     private final List<NotificationDtos.NotificationDto> notifications = new ArrayList<>();
 
     @Nullable
@@ -282,6 +283,24 @@ public class NotificationFragment extends Fragment {
 
             @Override
             public void onMessage(@NonNull String destination, @NonNull String body) {
+                // Parse trực tiếp ThongBaoDto từ STOMP payload thay vì tải lại cả danh sách REST
+                try {
+                    NotificationDtos.NotificationDto incoming = gson.fromJson(body, NotificationDtos.NotificationDto.class);
+                    if (incoming != null && (incoming.id != null || incoming.tieuDe != null)) {
+                        mainHandler.post(() -> {
+                            if (binding == null || !isAdded()) {
+                                return;
+                            }
+                            if (incoming.id != null) {
+                                notifications.removeIf(n -> n != null && incoming.id.equals(n.id));
+                            }
+                            notifications.add(0, incoming);
+                            renderNotifications();
+                        });
+                        return;
+                    }
+                } catch (Exception ignored) {
+                }
                 mainHandler.post(() -> {
                     if (binding != null && isAdded()) {
                         loadNotifications();

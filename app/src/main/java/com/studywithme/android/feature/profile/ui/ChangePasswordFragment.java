@@ -73,6 +73,10 @@ public class ChangePasswordFragment extends Fragment {
                 setLoading(false);
                 ApiResponse<String> body = response.body();
                 if (response.isSuccessful() && body != null && body.isSuccess()) {
+                    if (body.getData() != null && !body.getData().trim().isEmpty()) {
+                        com.studywithme.android.di.NetworkModule.provideTokenManager(requireContext())
+                                .updateAccessToken(body.getData().trim());
+                    }
                     UiComponentHelper.showToastMessage(binding.getRoot(), "Đổi mật khẩu thành công!");
                     if (isAdded()) {
                         try {

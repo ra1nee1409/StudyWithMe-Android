@@ -86,6 +86,10 @@ public final class AuthDtos {
         @Nullable
         public String hoTen;
 
+        @SerializedName("anhDaiDien")
+        @Nullable
+        public String anhDaiDien;
+
         @SerializedName("danhSachVaiTro")
         @Nullable
         public List<String> danhSachVaiTro;

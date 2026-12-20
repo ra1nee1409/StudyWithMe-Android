@@ -1,7 +1,6 @@
 package com.studywithme.android.feature.course.data;
 
 import com.studywithme.android.core.network.ApiResponse;
-import com.studywithme.android.core.network.PageResponse;
 
 import java.util.List;
 
@@ -16,13 +15,6 @@ import retrofit2.http.Query;
  * Retrofit endpoints matching StudyWithMe PublicApiController & StudentApiController.
  */
 public interface CourseApi {
-
-    @GET("api/public/khoa-hoc")
-    Call<ApiResponse<PageResponse<CourseDtos.CourseDetailDto>>> getPublicCourses(
-            @Query("keyword") String keyword,
-            @Query("page") int page,
-            @Query("size") int size
-    );
 
     @GET("api/public/khoa-hoc/{slug}")
     Call<ApiResponse<CourseDtos.CourseDetailDto>> getCourseDetail(@Path("slug") String slug);

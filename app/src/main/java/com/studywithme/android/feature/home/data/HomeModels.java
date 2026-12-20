@@ -62,6 +62,8 @@ public final class HomeModels {
         public String gioiThieuBanThan;
         @SerializedName("rating")
         public Double rating;
+        @SerializedName("giaThapNhat")
+        public BigDecimal giaThapNhat;
     }
 
     public static class TutorClassDto {

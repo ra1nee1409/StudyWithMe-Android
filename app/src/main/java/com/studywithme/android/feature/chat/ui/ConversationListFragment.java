@@ -47,6 +47,7 @@ public class ConversationListFragment extends Fragment {
     private TokenManager tokenManager;
     private StompChatClient stompClient;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final com.google.gson.Gson gson = new com.google.gson.Gson();
 
     private final List<ConversationAdapter.ConversationItem> allConversations =
             ConversationAdapter.sampleConversations();
@@ -123,36 +124,14 @@ public class ConversationListFragment extends Fragment {
                     return;
                 }
                 ApiResponse<List<ChatDtos.ConversationDto>> body = response.body();
-                allConversations.clear();
                 if (response.isSuccessful() && body != null && body.isSuccess() && body.getData() != null) {
-                    long seq = 1L;
-                    for (ChatDtos.ConversationDto dto : body.getData()) {
-                        if (dto == null || dto.id == null) {
-                            continue;
-                        }
-                        String name = (dto.tenDoiPhuong != null && !dto.tenDoiPhuong.trim().isEmpty())
-                                ? dto.tenDoiPhuong.trim()
-                                : "Người dùng StudyWithMe";
-                        String lastMsg = (dto.tinNhanCuoi != null && !dto.tinNhanCuoi.trim().isEmpty())
-                                ? dto.tinNhanCuoi.trim()
-                                : "Chưa có tin nhắn";
-                        long peerId = dto.doiPhuongId != null ? dto.doiPhuongId : 0L;
-                        allConversations.add(new ConversationAdapter.ConversationItem(
-                                seq++,
-                                name,
-                                "Gia sư",
-                                "Gia sư",
-                                ChatDtos.shortTimestamp(dto.thoiGianTinNhanCuoi),
-                                lastMsg,
-                                false,
-                                false,
-                                Math.max(0, dto.soTinChuaDoc),
-                                dto.id,
-                                peerId
-                        ));
-                    }
+                    bindConversationDtos(body.getData());
                     binding.tvChatEmpty.setText("Chưa có cuộc trò chuyện nào. Hãy mở hồ sơ gia sư để bắt đầu nhắn tin!");
+                } else if (response.code() == 401) {
+                    allConversations.clear();
+                    binding.tvChatEmpty.setText("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
                 } else {
+                    allConversations.clear();
                     binding.tvChatEmpty.setText("Dịch vụ nhắn tin realtime đang tạm ngưng (kiểm tra MongoDB).");
                 }
                 applyFilters();
@@ -170,6 +149,36 @@ public class ConversationListFragment extends Fragment {
         });
     }
 
+    private void bindConversationDtos(@NonNull List<ChatDtos.ConversationDto> dtos) {
+        allConversations.clear();
+        long seq = 1L;
+        for (ChatDtos.ConversationDto dto : dtos) {
+            if (dto == null || dto.id == null) {
+                continue;
+            }
+            String name = (dto.tenDoiPhuong != null && !dto.tenDoiPhuong.trim().isEmpty())
+                    ? dto.tenDoiPhuong.trim()
+                    : "Người dùng StudyWithMe";
+            String lastMsg = (dto.tinNhanCuoi != null && !dto.tinNhanCuoi.trim().isEmpty())
+                    ? dto.tinNhanCuoi.trim()
+                    : "Chưa có tin nhắn";
+            long peerId = dto.doiPhuongId != null ? dto.doiPhuongId : 0L;
+            allConversations.add(new ConversationAdapter.ConversationItem(
+                    seq++,
+                    name,
+                    "Gia sư",
+                    "Gia sư",
+                    ChatDtos.shortTimestamp(dto.thoiGianTinNhanCuoi),
+                    lastMsg,
+                    false,
+                    false,
+                    Math.max(0, dto.soTinChuaDoc),
+                    dto.id,
+                    peerId
+            ));
+        }
+    }
+
     private void connectConversationStomp() {
         String uid = tokenManager.getUserId();
         if (uid == null || uid.trim().isEmpty()) {
@@ -183,6 +192,22 @@ public class ConversationListFragment extends Fragment {
 
             @Override
             public void onMessage(@NonNull String destination, @NonNull String body) {
+                // Parse trực tiếp mảng CuocTroChuyenDto từ STOMP payload thay vì gọi lại REST
+                try {
+                    java.lang.reflect.Type listType =
+                            new com.google.gson.reflect.TypeToken<List<ChatDtos.ConversationDto>>() {}.getType();
+                    List<ChatDtos.ConversationDto> incoming = gson.fromJson(body, listType);
+                    if (incoming != null) {
+                        mainHandler.post(() -> {
+                            if (binding != null && isAdded()) {
+                                bindConversationDtos(incoming);
+                                applyFilters();
+                            }
+                        });
+                        return;
+                    }
+                } catch (Exception ignored) {
+                }
                 mainHandler.post(() -> {
                     if (binding != null && isAdded()) {
                         loadLiveConversations();
@@ -253,11 +278,27 @@ public class ConversationListFragment extends Fragment {
             UiComponentHelper.showToastMessage(binding.getRoot(), "Đã đánh dấu tất cả tin nhắn là đã đọc");
         });
 
-        binding.quickOnline1.setOnClickListener(v -> openSimpleRoom(1L, "ThS. Lê Hoàng Yến"));
-        binding.quickOnline2.setOnClickListener(v -> openSimpleRoom(2L, "Thầy Trần Hoàng Nam"));
-        binding.quickOnline3.setOnClickListener(v -> openSimpleRoom(4L, "Cô Lê Thị Thu Hà"));
-        binding.quickOnline4.setOnClickListener(v -> openSimpleRoom(3L, "Cố vấn StudyWithMe"));
-        binding.btnAskStudyBot.setOnClickListener(v -> openSimpleRoom(0L, "Trợ lý StudyWithMe"));
+        binding.quickOnline1.setOnClickListener(v -> openConversationAtOrBrowseTutors(0));
+        binding.quickOnline2.setOnClickListener(v -> openConversationAtOrBrowseTutors(1));
+        binding.quickOnline3.setOnClickListener(v -> openConversationAtOrBrowseTutors(2));
+        binding.quickOnline4.setOnClickListener(v -> openConversationAtOrBrowseTutors(3));
+        binding.btnAskStudyBot.setOnClickListener(v -> {
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).selectBottomTab(R.id.tutorListFragment);
+            }
+        });
+    }
+
+    private void openConversationAtOrBrowseTutors(int index) {
+        if (index >= 0 && index < allConversations.size()) {
+            ConversationAdapter.ConversationItem item = allConversations.get(index);
+            markConversationRead(item);
+            applyFilters();
+            openChatRoom(item);
+        } else if (getActivity() instanceof MainActivity) {
+            UiComponentHelper.showToastMessage(binding.getRoot(), "Chọn một gia sư để bắt đầu trò chuyện trực tiếp");
+            ((MainActivity) getActivity()).selectBottomTab(R.id.tutorListFragment);
+        }
     }
 
     private void selectFilter(@NonNull String filter) {
@@ -304,9 +345,6 @@ public class ConversationListFragment extends Fragment {
                 totalUnread > 0 ? String.format(Locale.US, "Tất cả (%d)", totalUnread) : "Tất cả"
         );
         binding.btnMarkAllRead.setVisibility(totalUnread > 0 ? View.VISIBLE : View.GONE);
-        if (getActivity() instanceof MainActivity) {
-            ((MainActivity) getActivity()).setUnreadNotificationIndicator(totalUnread > 0);
-        }
 
         String q = query.trim().toLowerCase(Locale.ROOT);
         List<ConversationAdapter.ConversationItem> filtered = new ArrayList<>();

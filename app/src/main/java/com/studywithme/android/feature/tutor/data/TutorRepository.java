@@ -38,7 +38,6 @@ public class TutorRepository {
     }
 
     public void loadPublicTutors(@NonNull TutorsCallback callback) {
-        // shortcut: cap initial fan-out at 12 tutors until backend list DTO includes minPrice & nextSlot
         tutorApi.getTutors(null, null, 0, 12, "moi-nhat")
                 .enqueue(new Callback<ApiResponse<PageResponse<TutorDtos.TutorProfileDto>>>() {
                     @Override
@@ -58,15 +57,18 @@ public class TutorRepository {
                         }
                         Map<Long, BigDecimal> lowestFees = new ConcurrentHashMap<>();
                         Map<Long, String> nextSlots = new ConcurrentHashMap<>();
+                        for (TutorDtos.TutorProfileDto p : profiles) {
+                            if (p == null || p.id == null) continue;
+                            if (p.giaThapNhat != null && p.giaThapNhat.compareTo(BigDecimal.ZERO) > 0) {
+                                lowestFees.put(p.id, p.giaThapNhat);
+                            }
+                            if (p.lichTrongGanNhat != null && !p.lichTrongGanNhat.trim().isEmpty()) {
+                                nextSlots.put(p.id, p.lichTrongGanNhat.trim());
+                            }
+                        }
                         callback.onTutorsLoaded(
                                 TutorDtos.mapTutorProfilesToCards(profiles, lowestFees, nextSlots),
                                 true
-                        );
-                        enrichTutorFeesAndSlots(profiles, lowestFees, nextSlots, () ->
-                                callback.onTutorsLoaded(
-                                        TutorDtos.mapTutorProfilesToCards(profiles, lowestFees, nextSlots),
-                                        true
-                                )
                         );
                     }
 
@@ -78,97 +80,6 @@ public class TutorRepository {
                         callback.onTutorsLoaded(TutorSearchAdapter.sampleTutors(), false);
                     }
                 });
-    }
-
-    private void enrichTutorFeesAndSlots(
-            @NonNull List<TutorDtos.TutorProfileDto> profiles,
-            @NonNull Map<Long, BigDecimal> lowestFees,
-            @NonNull Map<Long, String> nextSlots,
-            @NonNull Runnable onAllComplete
-    ) {
-        AtomicInteger remaining = new AtomicInteger(profiles.size() * 2);
-        Runnable tick = () -> {
-            if (remaining.decrementAndGet() == 0) {
-                onAllComplete.run();
-            }
-        };
-
-        for (TutorDtos.TutorProfileDto profile : profiles) {
-            if (profile == null || profile.id == null) {
-                tick.run();
-                tick.run();
-                continue;
-            }
-            long tutorId = profile.id;
-            tutorApi.getTutorClasses(tutorId).enqueue(new Callback<ApiResponse<List<TutorDtos.OnlineClassDto>>>() {
-                @Override
-                public void onResponse(
-                        @NonNull Call<ApiResponse<List<TutorDtos.OnlineClassDto>>> call,
-                        @NonNull Response<ApiResponse<List<TutorDtos.OnlineClassDto>>> response
-                ) {
-                    ApiResponse<List<TutorDtos.OnlineClassDto>> body = response.body();
-                    if (response.isSuccessful() && body != null && body.isSuccess() && body.getData() != null) {
-                        for (TutorDtos.OnlineClassDto cls : body.getData()) {
-                            if (cls != null && cls.hocPhiMoiHocVien != null
-                                    && cls.hocPhiMoiHocVien.compareTo(BigDecimal.ZERO) > 0) {
-                                updateMinFee(lowestFees, tutorId, cls.hocPhiMoiHocVien);
-                            }
-                        }
-                    }
-                    tick.run();
-                }
-
-                @Override
-                public void onFailure(
-                        @NonNull Call<ApiResponse<List<TutorDtos.OnlineClassDto>>> call,
-                        @NonNull Throwable t
-                ) {
-                    tick.run();
-                }
-            });
-
-            tutorApi.getTutorSchedule(tutorId).enqueue(new Callback<ApiResponse<List<TutorDtos.ScheduleSlotDto>>>() {
-                @Override
-                public void onResponse(
-                        @NonNull Call<ApiResponse<List<TutorDtos.ScheduleSlotDto>>> call,
-                        @NonNull Response<ApiResponse<List<TutorDtos.ScheduleSlotDto>>> response
-                ) {
-                    ApiResponse<List<TutorDtos.ScheduleSlotDto>> body = response.body();
-                    if (response.isSuccessful() && body != null && body.isSuccess() && body.getData() != null) {
-                        for (TutorDtos.ScheduleSlotDto slot : body.getData()) {
-                            if (slot == null) {
-                                continue;
-                            }
-                            if (!nextSlots.containsKey(tutorId)) {
-                                nextSlots.put(tutorId, slot.displayLabel());
-                            }
-                            if (slot.hocPhiMoiGio != null && slot.hocPhiMoiGio.compareTo(BigDecimal.ZERO) > 0) {
-                                updateMinFee(lowestFees, tutorId, slot.hocPhiMoiGio);
-                            }
-                        }
-                    }
-                    tick.run();
-                }
-
-                @Override
-                public void onFailure(
-                        @NonNull Call<ApiResponse<List<TutorDtos.ScheduleSlotDto>>> call,
-                        @NonNull Throwable t
-                ) {
-                    tick.run();
-                }
-            });
-        }
-    }
-
-    private static void updateMinFee(
-            @NonNull Map<Long, BigDecimal> lowestFees,
-            long tutorId,
-            @NonNull BigDecimal candidate
-    ) {
-        lowestFees.merge(tutorId, candidate, (existing, incoming) ->
-                incoming.compareTo(existing) < 0 ? incoming : existing
-        );
     }
 
     @NonNull

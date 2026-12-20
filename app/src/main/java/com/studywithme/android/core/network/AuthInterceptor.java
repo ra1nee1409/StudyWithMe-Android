@@ -18,6 +18,17 @@ import okhttp3.Response;
  */
 public class AuthInterceptor implements Interceptor {
 
+    public interface SessionExpiredListener {
+        void onSessionExpired();
+    }
+
+    @Nullable
+    private static volatile SessionExpiredListener sessionExpiredListener;
+
+    public static void setSessionExpiredListener(@Nullable SessionExpiredListener listener) {
+        sessionExpiredListener = listener;
+    }
+
     private final TokenManager tokenManager;
     @Nullable
     private final String apiHost;
@@ -66,6 +77,10 @@ public class AuthInterceptor implements Interceptor {
         if (response.code() == 401) {
             // Clear expired or invalid JWT so the app prompts re-authentication cleanly.
             tokenManager.clearSession();
+            SessionExpiredListener listener = sessionExpiredListener;
+            if (listener != null) {
+                listener.onSessionExpired();
+            }
         }
         return response;
     }

@@ -9,7 +9,9 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
+import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -27,6 +29,7 @@ import com.studywithme.android.databinding.FragmentLearningPlayerBinding;
 import com.studywithme.android.feature.course.data.CourseDtos;
 import com.studywithme.android.feature.course.data.CourseRepository;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -49,6 +52,10 @@ public class LearningPlayerFragment extends Fragment {
     @Nullable
     private Long nextLessonId = null;
     private final Set<Long> completedLessonIds = new HashSet<>();
+    private final List<CourseDtos.ChapterDto> loadedChapters = new ArrayList<>();
+    private String previewVideoUrl = "";
+    private String previewLessonTitle = "";
+    private String previewCourseTitle = "";
 
     @Nullable
     @Override
@@ -72,13 +79,24 @@ public class LearningPlayerFragment extends Fragment {
             courseSlug = args.getString("courseSlug", "");
             long lid = args.getLong("lessonId", 0L);
             currentLessonId = lid > 0L ? lid : null;
+            previewVideoUrl = args.getString("previewVideoUrl", "");
+            previewLessonTitle = args.getString("previewLessonTitle", "");
+            previewCourseTitle = args.getString("previewCourseTitle", "");
         }
 
         WebSettings settings = binding.webViewLessonVideo.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
         settings.setMediaPlaybackRequiresUserGesture(false);
-        binding.webViewLessonVideo.setWebViewClient(new WebViewClient());
+        binding.webViewLessonVideo.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                String url = request != null && request.getUrl() != null ? request.getUrl().toString() : "";
+                return !(url.startsWith("https://") || url.startsWith("http://"));
+            }
+        });
         binding.webViewLessonVideo.setWebChromeClient(new WebChromeClient());
 
         binding.btnToggleLessonComplete.setOnClickListener(v -> toggleCurrentLessonComplete());
@@ -93,11 +111,47 @@ public class LearningPlayerFragment extends Fragment {
             }
         });
 
+        if (previewVideoUrl != null && !previewVideoUrl.trim().isEmpty()) {
+            bindPreviewLesson(previewVideoUrl.trim());
+            return;
+        }
+
         if (courseSlug.isEmpty()) {
             showError("Không tìm thấy khóa học để mở phòng học.");
             return;
         }
         loadRoom(currentLessonId);
+    }
+
+    private void bindPreviewLesson(@NonNull String videoUrl) {
+        binding.progressPlayerLoad.setVisibility(View.GONE);
+        binding.tvPlayerCourseTitle.setText(
+                previewCourseTitle != null && !previewCourseTitle.isEmpty() ? previewCourseTitle : courseSlug
+        );
+        binding.tvPlayerLessonTitle.setText(
+                "[Học thử] " + (previewLessonTitle != null && !previewLessonTitle.isEmpty() ? previewLessonTitle : "Bài giảng xem trước")
+        );
+        binding.btnPrevLesson.setEnabled(false);
+        binding.btnNextLesson.setEnabled(false);
+        binding.btnToggleLessonComplete.setVisibility(View.GONE);
+        binding.tvPlayerProgressText.setText("Chế độ xem thử miễn phí");
+        binding.progressCourseCompletion.setProgress(0);
+
+        String embedHtml = CourseDtos.buildEmbedHtml(videoUrl);
+        if (!embedHtml.isEmpty()) {
+            binding.tvVideoPlaceholder.setVisibility(View.GONE);
+            binding.webViewLessonVideo.loadDataWithBaseURL(
+                    "https://studywithme.local",
+                    embedHtml,
+                    "text/html",
+                    "UTF-8",
+                    null
+            );
+        } else {
+            binding.webViewLessonVideo.loadUrl("about:blank");
+            binding.tvVideoPlaceholder.setVisibility(View.VISIBLE);
+            binding.tvVideoPlaceholder.setText("Video học thử không hợp lệ.");
+        }
     }
 
     private void loadRoom(@Nullable Long lessonId) {
@@ -178,11 +232,14 @@ public class LearningPlayerFragment extends Fragment {
                     null
             );
         } else {
+            binding.webViewLessonVideo.loadUrl("about:blank");
             binding.tvVideoPlaceholder.setVisibility(View.VISIBLE);
             binding.tvVideoPlaceholder.setText("Bài học này chưa có video hợp lệ.");
         }
 
-        renderCurriculum(room.safeChapters());
+        loadedChapters.clear();
+        loadedChapters.addAll(room.safeChapters());
+        renderCurriculum(loadedChapters);
     }
 
     private void toggleCurrentLessonComplete() {
@@ -219,6 +276,7 @@ public class LearningPlayerFragment extends Fragment {
                                     data.tongSoBaiHoc != null ? data.tongSoBaiHoc : 0L
                             );
                             updateCompleteButtonUi();
+                            renderCurriculum(loadedChapters);
                             UiComponentHelper.showToastMessage(
                                     binding.getRoot(),
                                     data.thongBao != null ? data.thongBao : "Đã cập nhật tiến độ bài học"
@@ -265,7 +323,7 @@ public class LearningPlayerFragment extends Fragment {
                 continue;
             }
             TextView tvChapter = new TextView(ctx);
-            tvChapter.setText("Chương " + (i + 1) + ": " + (ch.tieuDeChuong != null ? ch.tieuDeChuong : ""));
+            tvChapter.setText(CourseDtos.formatChapterTitle(i, ch.tieuDeChuong));
             tvChapter.setTextColor(ContextCompat.getColor(ctx, R.color.on_surface));
             tvChapter.setTextSize(14f);
             tvChapter.setTypeface(null, Typeface.BOLD);
@@ -318,7 +376,7 @@ public class LearningPlayerFragment extends Fragment {
         if (binding != null) {
             android.webkit.WebView wv = binding.webViewLessonVideo;
             wv.stopLoading();
-            wv.setWebViewClient(null);
+            wv.setWebViewClient(new WebViewClient());
             android.view.ViewParent parent = wv.getParent();
             if (parent instanceof ViewGroup) {
                 ((ViewGroup) parent).removeView(wv);

@@ -538,15 +538,14 @@ public class CourseListFragment extends Fragment {
                                 if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
                                     UiComponentHelper.showToastMessage(binding.getRoot(), "Đã hủy ca học thành công");
                                     loadLiveStudentLearningData();
-                                } else if (response.code() >= 500) {
-                                    // Web controller may commit DA_HUY before a post-tx serialization error; re-sync state.
-                                    loadLiveStudentLearningData();
-                                    UiComponentHelper.showToastMessage(binding.getRoot(), "Đã cập nhật lại trạng thái ca học");
                                 } else {
                                     UiComponentHelper.showToastMessage(
                                             binding.getRoot(),
                                             ApiErrorParser.fromResponse(response, "Không thể hủy ca học")
                                     );
+                                    if (response.code() >= 500) {
+                                        loadLiveStudentLearningData();
+                                    }
                                 }
                             }
 

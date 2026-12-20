@@ -22,10 +22,6 @@ public final class UiComponentHelper {
     private UiComponentHelper() {
     }
 
-    public static void setLoading(@NonNull View loadingView, boolean isLoading) {
-        loadingView.setVisibility(isLoading ? View.VISIBLE : View.GONE);
-    }
-
     public static void showErrorBanner(
             @NonNull View errorBannerContainer,
             @NonNull TextView errorTextView,

@@ -104,7 +104,13 @@ public class StompChatClient {
                 if (ws != webSocket) {
                     return;
                 }
-                StringBuilder connectFrame = new StringBuilder("CONNECT\naccept-version:1.2\nhost:localhost\nheart-beat:0,0\n");
+                okhttp3.HttpUrl wsUrl = okhttp3.HttpUrl.parse(
+                        BuildConfig.WS_CHAT_URL.replaceFirst("^ws://", "http://").replaceFirst("^wss://", "https://")
+                );
+                String stompHost = wsUrl != null ? wsUrl.host() : "localhost";
+                StringBuilder connectFrame = new StringBuilder("CONNECT\naccept-version:1.2\nhost:")
+                        .append(stompHost)
+                        .append("\nheart-beat:15000,15000\n");
                 if (token != null && !token.trim().isEmpty()) {
                     connectFrame.append("Authorization:Bearer ").append(token).append("\n");
                 }

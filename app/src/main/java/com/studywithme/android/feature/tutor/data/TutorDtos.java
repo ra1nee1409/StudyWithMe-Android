@@ -82,6 +82,15 @@ public final class TutorDtos {
         @SerializedName("danhSachChungChi")
         @Nullable
         public List<CertificateDto> danhSachChungChi;
+        @SerializedName("giaThapNhat")
+        @Nullable
+        public BigDecimal giaThapNhat;
+        @SerializedName("lichTrongGanNhat")
+        @Nullable
+        public String lichTrongGanNhat;
+        @SerializedName("soLopDangMo")
+        @Nullable
+        public Integer soLopDangMo;
     }
 
     public static class SimpleCategoryDto {

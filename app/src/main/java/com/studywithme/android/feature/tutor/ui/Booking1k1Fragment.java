@@ -178,10 +178,11 @@ public class Booking1k1Fragment extends Fragment {
                     @NonNull Call<ApiResponse<List<TutorDtos.ScheduleSlotDto>>> call,
                     @NonNull Response<ApiResponse<List<TutorDtos.ScheduleSlotDto>>> response
             ) {
-                if (binding == null) {
+                if (binding == null || tutorId != selectedTutorId) {
                     return;
                 }
                 binding.progressBookingSlots.setVisibility(View.GONE);
+                loadedSlots.clear();
                 ApiResponse<List<TutorDtos.ScheduleSlotDto>> body = response.body();
                 if (response.isSuccessful() && body != null && body.isSuccess()
                         && body.getData() != null && !body.getData().isEmpty()) {
@@ -194,7 +195,7 @@ public class Booking1k1Fragment extends Fragment {
 
             @Override
             public void onFailure(@NonNull Call<ApiResponse<List<TutorDtos.ScheduleSlotDto>>> call, @NonNull Throwable t) {
-                if (binding == null) {
+                if (binding == null || tutorId != selectedTutorId) {
                     return;
                 }
                 binding.progressBookingSlots.setVisibility(View.GONE);
@@ -219,12 +220,13 @@ public class Booking1k1Fragment extends Fragment {
             if (slot == null) {
                 continue;
             }
-            BigDecimal fee = (slot.hocPhiMoiGio != null && slot.hocPhiMoiGio.compareTo(BigDecimal.ZERO) > 0)
+            BigDecimal hourlyFee = (slot.hocPhiMoiGio != null && slot.hocPhiMoiGio.compareTo(BigDecimal.ZERO) > 0)
                     ? slot.hocPhiMoiGio
                     : new BigDecimal("30000");
+            BigDecimal sessionFee = computeSessionFee(slot, hourlyFee);
             RadioButton rb = new RadioButton(requireContext());
             rb.setId(View.generateViewId());
-            rb.setText(slot.displayLabel() + " (" + HomeModels.formatVnd(fee) + ")");
+            rb.setText(slot.displayLabel() + " (" + HomeModels.formatVnd(sessionFee) + ")");
             rb.setTextColor(ContextCompat.getColor(requireContext(), R.color.on_surface));
             rb.setTextSize(13f);
             rb.setPadding(8, 10, 8, 10);
@@ -245,10 +247,27 @@ public class Booking1k1Fragment extends Fragment {
         String[] range = TutorDtos.computeNextSlotIsoRange(slot, LocalDateTime.now());
         selectedStartIso = range[0];
         selectedEndIso = range[1];
-        selectedFee = (slot.hocPhiMoiGio != null && slot.hocPhiMoiGio.compareTo(BigDecimal.ZERO) > 0)
+        BigDecimal hourlyFee = (slot.hocPhiMoiGio != null && slot.hocPhiMoiGio.compareTo(BigDecimal.ZERO) > 0)
                 ? slot.hocPhiMoiGio
                 : new BigDecimal("30000");
+        selectedFee = computeSessionFee(slot, hourlyFee);
         updateSummaryUi();
+    }
+
+    private BigDecimal computeSessionFee(@NonNull TutorDtos.ScheduleSlotDto slot, @NonNull BigDecimal hourlyFee) {
+        try {
+            String[] range = TutorDtos.computeNextSlotIsoRange(slot, LocalDateTime.now());
+            LocalDateTime start = LocalDateTime.parse(range[0]);
+            LocalDateTime end = LocalDateTime.parse(range[1]);
+            long minutes = java.time.Duration.between(start, end).toMinutes();
+            if (minutes > 0) {
+                return hourlyFee.multiply(BigDecimal.valueOf(minutes))
+                        .divide(BigDecimal.valueOf(60), 0, java.math.RoundingMode.HALF_UP);
+            }
+        } catch (Exception ignored) {
+            // Fallback về học phí 1 giờ nếu parse ngày giờ thất bại
+        }
+        return hourlyFee;
     }
 
     private void applyFallbackSlot() {

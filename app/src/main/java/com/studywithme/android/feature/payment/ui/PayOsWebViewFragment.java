@@ -116,6 +116,14 @@ public class PayOsWebViewFragment extends Fragment {
                 String url = request != null && request.getUrl() != null ? request.getUrl().toString() : "";
                 return handleCallbackUrl(url);
             }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, android.webkit.WebResourceError error) {
+                if (binding != null && request != null && request.isForMainFrame()) {
+                    binding.progressPayOsWeb.setVisibility(View.GONE);
+                    showBanner("Không tải được trang thanh toán PayOS. Vui lòng bấm Tải lại hoặc Kiểm tra trạng thái.", true);
+                }
+            }
         });
 
         binding.btnCheckPayOsStatus.setOnClickListener(v -> checkPaymentStatus());
@@ -129,7 +137,10 @@ public class PayOsWebViewFragment extends Fragment {
                             .replace("http://127.0.0.1:8080", "http://10.0.2.2:8080")
                     : checkoutUrl;
             if (PaymentDtos.isSafeHttpUrl(resolved)) {
-                binding.webViewPayOs.loadUrl(resolved);
+                // Khóa học 0đ / demo trả về thẳng URL callback — kiểm tra chặn trước loadUrl() vì loadUrl không gọi shouldOverrideUrlLoading
+                if (!handleCallbackUrl(resolved)) {
+                    binding.webViewPayOs.loadUrl(resolved);
+                }
             } else {
                 showBanner("Đường dẫn thanh toán không hợp lệ.", true);
             }
@@ -139,7 +150,21 @@ public class PayOsWebViewFragment extends Fragment {
     }
 
     private boolean handleCallbackUrl(@NonNull String url) {
+        if (binding == null) {
+            return true;
+        }
         if (!PaymentDtos.isSafeHttpUrl(url)) {
+            // Hỗ trợ deep-link mở ứng dụng ngân hàng (vietqr://, intent://...) nếu máy đã cài
+            if (url.startsWith("intent://") || url.startsWith("vietqr://") || url.contains("://")) {
+                try {
+                    android.content.Intent intent = url.startsWith("intent://")
+                            ? android.content.Intent.parseUri(url, android.content.Intent.URI_INTENT_SCHEME)
+                            : new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url));
+                    startActivity(intent);
+                } catch (Exception ignored) {
+                    showBanner("Không tìm thấy ứng dụng ngân hàng tương ứng. Bạn có thể quét mã QR trực tiếp.", false);
+                }
+            }
             return true;
         }
         android.net.Uri uri = android.net.Uri.parse(url);
@@ -245,7 +270,7 @@ public class PayOsWebViewFragment extends Fragment {
         if (binding != null) {
             WebView wv = binding.webViewPayOs;
             wv.stopLoading();
-            wv.setWebViewClient(null);
+            wv.setWebViewClient(new WebViewClient());
             android.view.ViewParent parent = wv.getParent();
             if (parent instanceof ViewGroup) {
                 ((ViewGroup) parent).removeView(wv);

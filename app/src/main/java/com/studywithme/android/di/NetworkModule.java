@@ -6,7 +6,6 @@ import androidx.annotation.NonNull;
 
 import com.studywithme.android.BuildConfig;
 import com.studywithme.android.core.network.AuthInterceptor;
-import com.studywithme.android.core.network.StompChatClient;
 import com.studywithme.android.core.storage.TokenManager;
 
 import java.util.concurrent.TimeUnit;
@@ -24,7 +23,6 @@ public final class NetworkModule {
     private static volatile TokenManager tokenManager;
     private static volatile OkHttpClient okHttpClient;
     private static volatile Retrofit retrofit;
-    private static volatile StompChatClient stompChatClient;
 
     private NetworkModule() {
     }
@@ -53,9 +51,11 @@ public final class NetworkModule {
             synchronized (NetworkModule.class) {
                 if (okHttpClient == null) {
                     HttpLoggingInterceptor loggingInterceptor = new HttpLoggingInterceptor();
+                    loggingInterceptor.redactHeader("Authorization");
+                    loggingInterceptor.redactHeader("Cookie");
                     loggingInterceptor.setLevel(
                             BuildConfig.DEBUG
-                                    ? HttpLoggingInterceptor.Level.BODY
+                                    ? HttpLoggingInterceptor.Level.HEADERS
                                     : HttpLoggingInterceptor.Level.NONE
                     );
 
@@ -63,6 +63,7 @@ public final class NetworkModule {
                             .connectTimeout(30, TimeUnit.SECONDS)
                             .readTimeout(30, TimeUnit.SECONDS)
                             .writeTimeout(30, TimeUnit.SECONDS)
+                            .pingInterval(25, TimeUnit.SECONDS)
                             .addInterceptor(new AuthInterceptor(tokenManager))
                             .addInterceptor(loggingInterceptor)
                             .build();
@@ -91,20 +92,5 @@ public final class NetworkModule {
     @NonNull
     public static <T> T createService(@NonNull Context context, @NonNull Class<T> serviceClass) {
         return provideRetrofit(context).create(serviceClass);
-    }
-
-    @NonNull
-    public static StompChatClient provideStompChatClient(@NonNull Context context) {
-        if (stompChatClient == null) {
-            synchronized (NetworkModule.class) {
-                if (stompChatClient == null) {
-                    stompChatClient = new StompChatClient(
-                            provideOkHttpClient(context),
-                            provideTokenManager(context)
-                    );
-                }
-            }
-        }
-        return stompChatClient;
     }
 }
