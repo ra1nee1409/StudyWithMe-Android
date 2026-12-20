@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
  */
 public final class ProfileDtos {
 
-    private static final Pattern PHONE_PATTERN = Pattern.compile("^[0-9]{10,15}$");
+    private static final Pattern PHONE_PATTERN = Pattern.compile("^[0-9]{10,11}$");
 
     private ProfileDtos() {
     }
@@ -95,12 +95,12 @@ public final class ProfileDtos {
         if (name.isEmpty()) {
             return "Họ và tên không được để trống";
         }
-        if (name.length() > 100) {
-            return "Họ và tên không được vượt quá 100 ký tự";
+        if (name.length() < 2 || name.length() > 50) {
+            return "Họ và tên phải từ 2 đến 50 ký tự";
         }
         String p = phone == null ? "" : phone.trim();
         if (!p.isEmpty() && !PHONE_PATTERN.matcher(p).matches()) {
-            return "Số điện thoại phải gồm 10 đến 15 chữ số";
+            return "Số điện thoại phải gồm 10 đến 11 chữ số";
         }
         return null;
     }
@@ -116,6 +116,9 @@ public final class ProfileDtos {
         String conf = confirmPassword == null ? "" : confirmPassword;
         if (cur.isEmpty()) {
             return "Vui lòng nhập mật khẩu hiện tại";
+        }
+        if (cur.length() > 32) {
+            return "Mật khẩu hiện tại không được vượt quá 32 ký tự";
         }
         if (next.length() < 6 || next.length() > 32) {
             return "Mật khẩu mới phải từ 6 đến 32 ký tự";
