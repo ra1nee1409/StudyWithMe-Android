@@ -2,9 +2,12 @@ package com.studywithme.android.feature.profile.data;
 
 import com.studywithme.android.core.network.ApiResponse;
 
+import java.util.Map;
+
 import retrofit2.Call;
 import retrofit2.http.Body;
 import retrofit2.http.GET;
+import retrofit2.http.HTTP;
 import retrofit2.http.POST;
 import retrofit2.http.PUT;
 
@@ -21,4 +24,7 @@ public interface ProfileApi {
 
     @POST("api/profile/doi-mat-khau")
     Call<ApiResponse<String>> changePassword(@Body ProfileDtos.ChangePasswordRequest body);
+
+    @HTTP(method = "DELETE", path = "api/profile/me", hasBody = true)
+    Call<ApiResponse<String>> deleteMyAccount(@Body Map<String, String> body);
 }

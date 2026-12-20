@@ -114,7 +114,9 @@ public class FullFeatureE2ETest {
         tokenManager.clearSession();
         String uniqueEmail = "e2e" + (System.currentTimeMillis() % 1_000_000_000L) + "@swm.vn";
         String fullName = "Học Viên E2E Android";
+        boolean accountDeleted = false;
 
+        try {
         // 1. Guest Login Gate -> Login -> Register
         UiTestSupport.selectTabAndWait(scenario, R.id.profileFragment);
         scenario.onActivity(a -> {
@@ -207,6 +209,12 @@ public class FullFeatureE2ETest {
 
         Response<ApiResponse<TutorDtos.Booking1k1Dto>> cancelResp =
                 tutorRepo.cancelBooking(createdBookingId, "E2E cleanup").execute();
+        assertTrue("PUT /api/hoc-vien/dat-lich-1k1/{id}/huy must succeed (code=" + cancelResp.code() + ")",
+                cancelResp.isSuccessful());
+        assertNotNull(cancelResp.body());
+        assertNotNull(cancelResp.body().getData());
+        assertEquals("DA_HUY", cancelResp.body().getData().trangThai);
+
         Response<ApiResponse<List<TutorDtos.Booking1k1Dto>>> myBookingsResp = tutorRepo.getMyBookings().execute();
         assertTrue(myBookingsResp.isSuccessful());
         boolean cancelledInDb = false;
@@ -216,8 +224,7 @@ public class FullFeatureE2ETest {
                 break;
             }
         }
-        assertTrue("Booking must be DA_HUY in DB (PUT code=" + cancelResp.code() + ")",
-                cancelResp.isSuccessful() || cancelledInDb);
+        assertTrue("Booking must be DA_HUY in DB", cancelledInDb);
 
         CourseRepository courseRepo = new CourseRepository(appContext);
         assertTrue(courseRepo.getCourseDetail("chinh-phuc-diem-9-mon-toan-thpt").execute().isSuccessful());
@@ -269,9 +276,37 @@ public class FullFeatureE2ETest {
         assertTrue("Re-login with changed password must succeed", reLogin.isSuccessful());
         assertNotNull(reLogin.body().getData().accessToken);
 
+        // 8. Self-delete synthetic E2E account so live DB stays clean
+        tokenManager.saveFullSession(reLogin.body().getData().accessToken, "0", uniqueEmail, updatedName, "ROLE_HOC_VIEN");
+        Response<ApiResponse<String>> delResp = profileRepo.deleteMyAccount("NewPass@123").execute();
+        assertTrue("DELETE /api/profile/me must succeed (code=" + delResp.code() + ")", delResp.isSuccessful());
+        accountDeleted = true;
+
         tokenManager.saveFullSession("tampered.invalid.jwt", "999", uniqueEmail, updatedName, "ROLE_HOC_VIEN");
         Response<ApiResponse<Map<String, Object>>> unauthResp = authRepo.getCurrentUser().execute();
         assertEquals(401, unauthResp.code());
         assertFalse("AuthInterceptor must clear session on 401", tokenManager.isLoggedIn());
+        } finally {
+            if (!accountDeleted) {
+                cleanupSyntheticAccount(uniqueEmail);
+            }
+            tokenManager.clearSession();
+        }
+    }
+
+    private void cleanupSyntheticAccount(String email) {
+        try {
+            AuthRepository authRepo = new AuthRepository(appContext);
+            ProfileRepository profileRepo = new ProfileRepository(appContext);
+            for (String pwd : new String[]{"NewPass@123", "Test@1234"}) {
+                Response<ApiResponse<AuthDtos.AuthData>> login = authRepo.login(email, pwd).execute();
+                if (login.isSuccessful() && login.body() != null && login.body().getData() != null) {
+                    tokenManager.saveFullSession(login.body().getData().accessToken, "0", email, "", "ROLE_HOC_VIEN");
+                    profileRepo.deleteMyAccount(pwd).execute();
+                    return;
+                }
+            }
+        } catch (Exception ignored) {
+        }
     }
 }

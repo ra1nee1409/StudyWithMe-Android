@@ -47,4 +47,9 @@ public class ProfileRepository {
                 new ProfileDtos.ChangePasswordRequest(currentPassword, newPassword, confirmPassword)
         );
     }
+
+    @NonNull
+    public Call<ApiResponse<String>> deleteMyAccount(@NonNull String currentPassword) {
+        return profileApi.deleteMyAccount(java.util.Collections.singletonMap("matKhauHienTai", currentPassword));
+    }
 }
