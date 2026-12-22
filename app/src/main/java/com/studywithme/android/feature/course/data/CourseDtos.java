@@ -328,24 +328,67 @@ public final class CourseDtos {
     }
 
     @NonNull
-    public static String buildEmbedHtml(@Nullable String embedUrl) {
-        if (embedUrl == null) {
+    public static String normalizeEmbedUrl(@Nullable String rawUrl) {
+        if (rawUrl == null) {
             return "";
         }
-        String trimmed = embedUrl.trim();
+        String trimmed = rawUrl.trim();
         String lower = trimmed.toLowerCase(Locale.ROOT);
         if (!lower.startsWith("https://") && !lower.startsWith("http://")) {
             return "";
         }
-        String safeUrl = trimmed
+        String videoId = extractYouTubeVideoId(trimmed);
+        if (videoId != null && !videoId.isEmpty()) {
+            return "https://www.youtube.com/embed/" + videoId + "?rel=0&playsinline=1&modestbranding=1";
+        }
+        return trimmed;
+    }
+
+    @Nullable
+    private static String extractYouTubeVideoId(@NonNull String url) {
+        String lower = url.toLowerCase(Locale.ROOT);
+        if (!lower.contains("youtube.com") && !lower.contains("youtu.be") && !lower.contains("youtube-nocookie.com")) {
+            return null;
+        }
+        String[] markers = {"/embed/", "youtu.be/", "/shorts/", "v="};
+        for (String marker : markers) {
+            int idx = url.indexOf(marker);
+            if (idx >= 0) {
+                String tail = url.substring(idx + marker.length());
+                int end = tail.length();
+                for (int i = 0; i < tail.length(); i++) {
+                    char ch = tail.charAt(i);
+                    if (ch == '&' || ch == '?' || ch == '#' || ch == '/' || Character.isWhitespace(ch)) {
+                        end = i;
+                        break;
+                    }
+                }
+                String candidate = tail.substring(0, end);
+                if (candidate.length() >= 8 && candidate.length() <= 20) {
+                    return candidate;
+                }
+            }
+        }
+        return null;
+    }
+
+    @NonNull
+    public static String buildEmbedHtml(@Nullable String embedUrl) {
+        String normalized = normalizeEmbedUrl(embedUrl);
+        if (normalized.isEmpty()) {
+            return "";
+        }
+        String safeUrl = normalized
                 .replace("&", "&amp;")
                 .replace("\"", "&quot;")
                 .replace("'", "&#39;")
                 .replace("<", "&lt;")
                 .replace(">", "&gt;");
-        return "<!DOCTYPE html><html><body style='margin:0;padding:0;background:#000;'>"
-                + "<iframe width='100%' height='100%' style='position:fixed;top:0;left:0;border:0;' "
-                + "src=\"" + safeUrl + "\" allow='autoplay; encrypted-media; fullscreen' allowfullscreen></iframe>"
+        return "<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width,initial-scale=1.0'></head>"
+                + "<body style='margin:0;padding:0;background:#000;overflow:hidden;'>"
+                + "<iframe width='100%' height='100%' style='position:fixed;top:0;left:0;width:100%;height:100%;border:0;' "
+                + "src=\"" + safeUrl + "\" referrerpolicy='strict-origin-when-cross-origin' "
+                + "allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen' allowfullscreen></iframe>"
                 + "</body></html>";
     }
 }

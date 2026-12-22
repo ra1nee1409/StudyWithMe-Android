@@ -90,6 +90,10 @@ public class LearningPlayerFragment extends Fragment {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setMediaPlaybackRequiresUserGesture(false);
+        settings.setLoadWithOverviewMode(true);
+        settings.setUseWideViewPort(true);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+        binding.webViewLessonVideo.setBackgroundColor(android.graphics.Color.BLACK);
         binding.webViewLessonVideo.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -97,7 +101,15 @@ public class LearningPlayerFragment extends Fragment {
                 return !(url.startsWith("https://") || url.startsWith("http://"));
             }
         });
-        binding.webViewLessonVideo.setWebChromeClient(new WebChromeClient());
+        binding.webViewLessonVideo.setWebChromeClient(new WebChromeClient() {
+            @Nullable
+            @Override
+            public android.graphics.Bitmap getDefaultVideoPoster() {
+                android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888);
+                bmp.eraseColor(android.graphics.Color.BLACK);
+                return bmp;
+            }
+        });
 
         binding.btnToggleLessonComplete.setOnClickListener(v -> toggleCurrentLessonComplete());
         binding.btnPrevLesson.setOnClickListener(v -> {
@@ -141,7 +153,7 @@ public class LearningPlayerFragment extends Fragment {
         if (!embedHtml.isEmpty()) {
             binding.tvVideoPlaceholder.setVisibility(View.GONE);
             binding.webViewLessonVideo.loadDataWithBaseURL(
-                    "https://studywithme.local",
+                    "https://www.youtube.com",
                     embedHtml,
                     "text/html",
                     "UTF-8",
@@ -225,7 +237,7 @@ public class LearningPlayerFragment extends Fragment {
         if (!embedHtml.isEmpty()) {
             binding.tvVideoPlaceholder.setVisibility(View.GONE);
             binding.webViewLessonVideo.loadDataWithBaseURL(
-                    "https://studywithme.local",
+                    "https://www.youtube.com",
                     embedHtml,
                     "text/html",
                     "UTF-8",
