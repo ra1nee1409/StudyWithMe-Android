@@ -1,18 +1,20 @@
-# StudyWithMe Android
+# 📱 StudyWithMe Android
 
-Ứng dụng Android cho phía **Học viên** trong hệ thống gia sư 1-kèm-1 và khóa học trực tuyến **StudyWithMe** (đồ án tốt nghiệp). App gọi trực tiếp API và WebSocket từ backend Spring Boot của dự án web `StudyWithMe`, dùng chung cơ sở dữ liệu SQL Server và MongoDB.
+Ứng dụng di động Android dành cho **Học viên (`ROLE_HOC_VIEN`)** trong hệ thống học trực tuyến và kết nối gia sư 1-kèm-1 **StudyWithMe** (Đồ án Tốt nghiệp). App kết nối trực tiếp với Backend Spring Boot qua REST API và STOMP WebSocket, dùng chung hệ thống dữ liệu SQL Server và MongoDB.
 
-Về phân quyền, mình tách rõ ngay từ đầu: **ứng dụng di động chỉ phục vụ Học viên (`ROLE_HOC_VIEN`)**, còn các chức năng quản trị của Admin và quản lý giảng dạy của Giảng viên sẽ thao tác trực tiếp trên bản Web.
+👉 **Repository Backend & Web:** [StudyWithMe](https://github.com/ra1nee1409/StudyWithMe)
+
+> Các nghiệp vụ quản trị (`ADMIN`) và quản lý giảng dạy (`GIANG_VIEN`) được tách riêng trên phiên bản Web để giữ app di động gọn nhẹ và tập trung vào trải nghiệm học tập của Học viên.
 
 ---
 
-## Giao diện thực tế
+## 📸 Giao Diện Thực Tế
 
-Ảnh chụp trực tiếp trên Android Emulator khi kết nối với backend `localhost:8080`:
+Ảnh chụp màn hình trực tiếp trên Android Emulator khi kết nối với backend `localhost:8080`:
 
 <table>
   <tr>
-    <td align="center"><b>Trang chủ (dữ liệu live)</b></td>
+    <td align="center"><b>Trang chủ (Live API)</b></td>
     <td align="center"><b>Khóa học nổi bật</b></td>
     <td align="center"><b>Tìm gia sư &amp; Lọc giá</b></td>
     <td align="center"><b>Lớp của tôi</b></td>
@@ -28,11 +30,13 @@ Về phân quyền, mình tách rõ ngay từ đầu: **ứng dụng di động 
 <table>
   <tr>
     <td align="center"><b>Tin nhắn</b></td>
+    <td align="center"><b>Tài khoản</b></td>
     <td align="center"><b>Đăng nhập</b></td>
     <td align="center"><b>Đăng ký học viên</b></td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/chat.png" width="210" alt="Danh sách tin nhắn" /></td>
+    <td><img src="docs/screenshots/profile.png" width="210" alt="Tài khoản học viên" /></td>
     <td><img src="docs/screenshots/login.png" width="210" alt="Đăng nhập" /></td>
     <td><img src="docs/screenshots/register.png" width="210" alt="Đăng ký tài khoản" /></td>
   </tr>
@@ -40,48 +44,47 @@ Về phân quyền, mình tách rõ ngay từ đầu: **ứng dụng di động 
 
 ---
 
-## Các tính năng chính
+## ✨ Tính Năng Chính
 
-- **Xác thực & Phiên đăng nhập (JWT):**
-  - Đăng ký tài khoản học viên (`POST /api/auth/dang-ky`), tự kiểm tra trùng email khi rời khỏi ô nhập (`GET /api/auth/check-email`), đăng ký xong tự điền sẵn email sang màn đăng nhập.
-  - Đăng nhập lấy JWT (`POST /api/auth/dang-nhap`), lưu phiên bằng `TokenManager`, tự gắn header `Authorization: Bearer` qua `AuthInterceptor` và tự xóa phiên nếu server trả `401`.
-  - Hỗ trợ xem thử ở chế độ khách và chặn điều hướng sang màn đăng nhập khi người dùng mở các mục yêu cầu xác thực.
+- **Xác thực & Quản lý phiên JWT:**
+  - Đăng ký tài khoản học viên (`POST /api/auth/dang-ky`), kiểm tra trùng email tự động khi rời ô nhập (`GET /api/auth/check-email`), điền sẵn email sang màn đăng nhập.
+  - Đăng nhập (`POST /api/auth/dang-nhap`), lưu phiên bằng `TokenManager`, tự gắn `Authorization: Bearer` qua `AuthInterceptor` (chỉ gửi tới host API chính chủ, không rò rỉ token ra domain ảnh ngoài) và tự xóa phiên khi server trả `401`.
+  - Hỗ trợ chế độ khách xem trước và điều hướng sang màn Đăng nhập khi truy cập tính năng cần xác thực.
 - **Trang chủ & Khám phá:**
-  - Hiển thị banner, danh mục nổi bật, gia sư tiêu biểu (kèm giá thấp nhất từ lớp đang mở) và danh sách **Khóa học nổi bật** lấy từ API public của web; có fallback dữ liệu mẫu khi mất kết nối server.
+  - Hiển thị banner, danh mục nổi bật, gia sư tiêu biểu (kèm giá thấp nhất) và danh sách khóa học nổi bật từ API public; có fallback dữ liệu mẫu khi mất kết nối.
   - Tìm kiếm nhanh theo từ khóa và lọc theo tag môn học/chương trình.
 - **Tìm gia sư & Chi tiết gia sư:**
-  - Tải danh sách gia sư phân trang từ `/api/public/giang-vien`, ghép học phí và khung giờ rảnh thực tế.
-  - Hỗ trợ tìm kiếm, lọc môn học, **sắp xếp 4 chiều** (*Đánh giá cao nhất*, *Đánh giá thấp nhất*, *Giá thấp → cao*, *Giá cao → thấp*) và khung nhập **khoảng học phí tự chọn** (tự chuẩn hóa khi người dùng nhập `Từ > Đến`).
-  - Màn chi tiết gia sư hiển thị giới thiệu, chứng chỉ, lịch dạy 1-1 khả dụng, lớp nhóm đang mở và các khóa học video của giảng viên.
+  - Tải danh sách gia sư phân trang từ `/api/public/giang-vien` kèm khung giờ rảnh thực tế.
+  - Hỗ trợ tìm kiếm, lọc môn học, **sắp xếp 4 chiều** (*Đánh giá cao nhất*, *Đánh giá thấp nhất*, *Giá thấp → cao*, *Giá cao → thấp*) và nhập **khoảng học phí tự chọn** (tự chuẩn hóa nếu nhập `Từ > Đến`).
+  - Màn chi tiết gia sư hiển thị giới thiệu, chứng chỉ, lịch dạy 1-1 khả dụng, lớp nhóm đang mở và các khóa học video.
 - **Đặt lịch 1-kèm-1 & Thanh toán PayOS:**
-  - Chọn gia sư và khung giờ rảnh (tự tính ngày giờ tương lai theo thứ trong tuần), nhập ghi chú mục tiêu học tập và tạo yêu cầu đặt lịch (`POST /api/hoc-vien/dat-lich-1k1`).
-  - Màn thanh toán hỗ trợ tạo link VietQR PayOS cho khóa học/lớp học/ký quỹ ca 1-1, mở trang thanh toán trong `WebView`, bắt callback `orderCode` và kiểm tra trạng thái đơn (`GET /api/payment/kiem-tra/{orderCode}`).
+  - Chọn khung giờ rảnh của gia sư (tự tính ngày giờ tương lai theo thứ), nhập ghi chú và gửi yêu cầu đặt lịch (`POST /api/hoc-vien/dat-lich-1k1`).
+  - Tạo link VietQR PayOS cho khóa học/lớp học/ký quỹ ca 1-1, mở thanh toán trong `WebView` (chặn truy cập file nội bộ, xử lý callback `orderCode` và deep-link an toàn) và kiểm tra trạng thái đơn (`GET /api/payment/kiem-tra/{orderCode}`).
 - **Lớp của tôi & Phòng học Video LMS:**
-  - Khi đã đăng nhập, đồng bộ danh sách ca học 1-1 (hỗ trợ thanh toán, mở link phòng học, hủy ca, đánh giá sao sau buổi học) và các khóa học video đã ghi danh.
-  - Màn chi tiết khóa học xem mô tả và đề cương chương/bài; phòng học video phát bài giảng nhúng, chuyển bài trước/tiếp và tích hoàn thành bài học để cập nhật `%` tiến độ lên DB (`POST /api/hoc-vien/tien-do`).
+  - Đồng bộ danh sách ca học 1-1 (thanh toán ký quỹ, mở link phòng học `http/https`, hủy ca, đánh giá sao sau buổi học) và khóa học video đã ghi danh.
+  - Xem đề cương chương/bài học, hỗ trợ phát thử bài giảng miễn phí, chuẩn hóa URL YouTube embed, tự tạm dừng video khi chạy nền, chuyển bài trước/tiếp và tích hoàn thành bài học (`POST /api/hoc-vien/tien-do`).
 - **Nhắn tin Realtime & Thông báo:**
-  - Nhắn tin 1-1 với gia sư qua REST (`/api/chat/**`) kết hợp **STOMP 1.2 WebSocket** (`/ws-chat`) nhận tin nhắn mới không cần tải lại trang.
-  - Danh sách thông báo hỗ trợ đánh dấu đọc từng mục, đọc tất cả (`POST /api/notifications/read-all`) và đồng bộ chấm đỏ trên thanh header.
+  - Nhắn tin 1-1 qua REST (`/api/chat/**`) kết hợp **STOMP 1.2 WebSocket** (`/ws-chat`) với heartbeat, reconnect backoff và xác thực JWT.
+  - Xem thông báo, đánh dấu đã đọc từng mục hoặc tất cả (`POST /api/notifications/read-all`) và đồng bộ chấm đỏ trên thanh tiêu đề.
 - **Hồ sơ cá nhân & Đơn hàng:**
-  - Đồng bộ thông tin từ `/api/profile/me`, thống kê số ca học 1-1, khóa học đã ghi danh và xem lịch sử đơn hàng (`/api/hoc-vien/don-hang`).
-  - Cập nhật thông tin cá nhân (`PUT /api/profile/cap-nhat`) và đổi mật khẩu (`POST /api/profile/doi-mat-khau`).
+  - Đồng bộ thông tin từ `/api/profile/me`, xem lịch sử đơn hàng (`/api/hoc-vien/don-hang`), cập nhật hồ sơ (`PUT /api/profile/cap-nhat`), đổi mật khẩu kèm làm mới JWT (`POST /api/profile/doi-mat-khau`) và tự xóa tài khoản (`DELETE /api/profile/me`).
 
 ---
 
-## Công nghệ & Cấu trúc dự án
+## 🛠️ Công Nghệ & Cấu Trúc Mã Nguồn
 
-- **Ngôn ngữ & Giao diện:** Java 11, Android XML Layouts, ViewBinding, Material Components 3, `RecyclerView` (`ListAdapter` + `DiffUtil`)
-- **Kiến trúc:** Jetpack Navigation Component (Single Activity + Fragments), ViewModel + LiveData, Repository pattern
-- **Mạng & Realtime:** Retrofit 2, Gson, OkHttp 4, STOMP 1.2 over WebSocket (`StompChatClient`)
-- **Cấu hình SDK:** `minSdk 26`, `targetSdk 36`, `compileSdk 37`
+- **Ngôn ngữ & UI:** Java 11, Android XML Layouts, ViewBinding, Material Components 3, `RecyclerView` (`ListAdapter` + `DiffUtil`)
+- **Kiến trúc:** Single Activity + Fragments (Jetpack Navigation Component), ViewModel + LiveData, Repository Pattern
+- **Mạng & Realtime:** Retrofit `3.0.0`, Gson, OkHttp `5.5.1`, STOMP 1.2 over WebSocket (`StompChatClient`)
+- **Cấu hình Build:** AGP `9.5.3`, `minSdk 26`, `targetSdk 36`, `compileSdk 37`
 
 ```text
 app/src/main/java/com/studywithme/android/
 ├── core/
-│   ├── navigation/   # Quy tắc ẩn/hiện header & bottom bar theo destination
+│   ├── navigation/   # Quy tắc ẩn/hiện header & bottom bar theo màn hình
 │   ├── network/      # ApiResponse, PageResponse, AuthInterceptor, ApiErrorParser, StompChatClient
-│   ├── storage/      # TokenManager (SharedPreferences lưu JWT & thông tin học viên)
-│   └── ui/           # UiState, NetworkImageLoader, UiComponentHelper
+│   ├── storage/      # TokenManager (lưu JWT & thông tin người dùng)
+│   └── ui/           # UiState, NetworkImageLoader (giảm phân giải chống OOM), UiComponentHelper
 ├── di/               # NetworkModule (Retrofit, OkHttpClient, TokenManager, StompChatClient)
 └── feature/
     ├── auth/         # Đăng nhập, Đăng ký, Check email
@@ -89,16 +92,16 @@ app/src/main/java/com/studywithme/android/
     ├── tutor/        # Tìm gia sư, Chi tiết gia sư, Đặt lịch 1-1
     ├── payment/      # Checkout & PayOS WebView
     ├── course/       # Lớp của tôi, Chi tiết khóa học, Phòng học Video LMS
-    ├── chat/         # Danh sách cuộc trò chuyện & Phòng chat realtime
+    ├── chat/         # Danh sách hội thoại & Phòng chat realtime
     ├── notification/ # Thông báo học viên
     └── profile/      # Tài khoản, Sửa hồ sơ, Đổi mật khẩu, Lịch sử đơn hàng
 ```
 
 ---
 
-## Các nhóm API kết nối với Backend Web
+## 🔗 Nhóm API Kết Nối Backend
 
-Mặc định bản debug trỏ về `http://10.0.2.2:8080/` và `ws://10.0.2.2:8080/ws-chat` (trong `app/build.gradle.kts`):
+Bản `debug` mặc định trỏ tới `http://10.0.2.2:8080/` và `ws://10.0.2.2:8080/ws-chat` (cấu hình trong [`app/build.gradle.kts`](app/build.gradle.kts), chỉ mở cleartext HTTP cho `10.0.2.2` / `localhost` trong [`network_security_config.xml`](app/src/main/res/xml/network_security_config.xml)):
 
 | Phân hệ | Endpoint chính |
 |---|---|
@@ -108,57 +111,60 @@ Mặc định bản debug trỏ về `http://10.0.2.2:8080/` và `ws://10.0.2.2:
 | **Khóa học & Đơn hàng** | `GET /api/hoc-vien/khoa-hoc`, `GET /api/hoc-vien/hoc-tap/{slug}`, `POST /api/hoc-vien/tien-do`, `GET /api/hoc-vien/don-hang` |
 | **Thanh toán** | `POST /api/payment/tao-don-hang`, `GET /api/payment/kiem-tra/{orderCode}` |
 | **Chat & Thông báo** | `/api/chat/conversations/**`, `POST /api/chat/messages`, `/api/notifications/**`, WebSocket STOMP `/ws-chat` |
-| **Hồ sơ** | `GET /api/profile/me`, `PUT /api/profile/cap-nhat`, `POST /api/profile/doi-mat-khau` |
+| **Hồ sơ** | `GET /api/profile/me`, `PUT /api/profile/cap-nhat`, `POST /api/profile/doi-mat-khau`, `DELETE /api/profile/me` |
 
 ---
 
-## Hướng dẫn chạy dự án
+## 🚀 Hướng Dẫn Cài Đặt & Chạy
 
 ### 1. Yêu cầu môi trường
-- Android Studio (JDK 11+ để build Android) và một máy ảo AVD (API 26–37) hoặc thiết bị thật.
-- Backend web **StudyWithMe** đang chạy ở cổng `8080` cùng SQL Server (và MongoDB ở cổng `27017` nếu muốn dùng tính năng nhắn tin realtime).
+- Android Studio (JDK 11+ để build Gradle Android) và AVD Emulator (API 26–37) hoặc thiết bị Android thật.
+- Backend **[StudyWithMe](https://github.com/ra1nee1409/StudyWithMe)** đang chạy tại cổng `8080` cùng SQL Server (và MongoDB nếu dùng Chat realtime).
 
-### 2. Chạy ứng dụng
-1. Khởi động backend web `StudyWithMe` (`run.bat` hoặc `.\gradlew.bat bootRun`).
-2. Mở thư mục `StudyWithMe-Android` trong Android Studio và nhấn **Run**, hoặc build trực tiếp bằng terminal:
+### 2. Build & Chạy
+1. Khởi chạy Backend `StudyWithMe` (`.\gradlew.bat bootRun`).
+2. Mở `StudyWithMe-Android` trong Android Studio và nhấn **Run**, hoặc build qua terminal:
 
 ```powershell
-# Build file APK debug
+# Build APK debug
 .\gradlew.bat assembleDebug
+
+# Build APK release với domain thật (HTTPS / WSS)
+.\gradlew.bat assembleRelease -PAPI_BASE_URL="https://api.studywithme.vn/" -PWS_CHAT_URL="wss://api.studywithme.vn/ws-chat"
 ```
 
-> **Lưu ý cấu hình mạng:** Trên Android Emulator, `10.0.2.2` tự động map về `localhost` của máy tính. Mình giữ `targetSdk = 36` để tránh cơ chế Local Network Protection của Android 17 chặn request cục bộ tới `10.0.2.2:8080`. Nếu chạy trên điện thoại thật cùng mạng Wi-Fi, đổi `API_BASE_URL` và `WS_CHAT_URL` trong `app/build.gradle.kts` sang IP LAN của máy chạy backend.
+> **Lưu ý mạng cục bộ:** Trên Android Emulator, `10.0.2.2` ánh xạ về `localhost` của máy host. Dự án đặt `targetSdk = 36` để tránh cơ chế Local Network Protection trên Android 17 chặn kết nối cục bộ tới `10.0.2.2:8080`. Nếu chạy trên điện thoại thật qua Wi-Fi, hãy dùng IP LAN của máy chạy backend hoặc cấu hình HTTPS.
 
 ---
 
-## Kiểm thử (Testing)
-
-Mình chia kiểm thử thành 2 lớp tách biệt để dễ chạy cả khi có lẫn không có server:
+## 🧪 Kiểm Thử (Testing)
 
 ```powershell
-# Chạy kiểm tra Lint và toàn bộ 22 JVM Unit Tests (~0.5s)
+# Chạy kiểm tra Lint và 25 JVM Unit Tests
 .\gradlew.bat lintDebug testDebugUnitTest
 
-# Chạy bộ Instrumented UI & Live E2E Tests trên Emulator đang bật
+# Chạy UI Tests & Live E2E Tests trên Emulator đang mở
 .\gradlew.bat connectedDebugAndroidTest
 ```
 
-- **Unit tests (`22 tests`):** kiểm tra DTO/JSON contract (`AuthLogicTest`, `HomeModelsTest`), lọc/sắp xếp & tính khung giờ đặt lịch (`TutorSearchFilterTest`), parser khung STOMP 1.2, tách `orderCode` PayOS, escape HTML iframe và kiểm tra URL an toàn (`WbsFeaturesUnitTest`).
-- **UI tests offline (`HomeScreenUiTest`):** kiểm tra giao diện 5 tab, lọc/sắp xếp, khoảng giá tự chọn & validation form Đăng nhập/Đăng ký mà không phụ thuộc backend.
-- **E2E tests live (`FullFeatureE2ETest`):** tự chạy khi `localhost:8080` đang bật (tự skip nếu server tắt), test xuyên suốt từ đăng ký tài khoản thật, check trùng email, đăng nhập JWT, đồng bộ trang chủ, tạo & hủy ca 1-1, tải khóa học/thông báo, sửa hồ sơ, đổi mật khẩu và đăng nhập lại bằng mật khẩu mới.
+- **Unit tests (`25 tests` / 4 suites):** Kiểm tra logic đăng nhập/đăng ký (`AuthLogicTest`), model & quy đổi dữ liệu (`HomeModelsTest`), lọc/sắp xếp & tính khung giờ đặt lịch (`TutorSearchFilterTest`), parser STOMP 1.2, tách `orderCode` PayOS, kiểm tra host `AuthInterceptor`, hiển thị tin nhắn STOMP và URL an toàn (`WbsFeaturesUnitTest`).
+- **UI tests offline (`HomeScreenUiTest` — 2 tests):** Kiểm tra 5 tab điều hướng, tìm kiếm, lọc/sắp xếp, khoảng giá tự chọn và validation form Đăng nhập/Đăng ký.
+- **E2E tests live (`FullFeatureE2ETest` — 2 tests):** Kết nối trực tiếp backend `http://10.0.2.2:8080/` (tự skip nếu server tắt), kiểm thử xuyên suốt từ đăng ký tài khoản thật, check trùng email, đăng nhập JWT, đồng bộ trang chủ, tạo & hủy ca 1-1, tải khóa học/thông báo, sửa hồ sơ, đổi mật khẩu, đăng nhập lại và dọn tài khoản test.
 
 ---
 
-## Tiến độ triển khai (WBS)
+## 📋 Tiến Độ Triển Khai (WBS)
 
-- [x] **WBS 1:** Thiết kế hệ thống giao diện Material 3, logo thương hiệu và khung 5 tab chính
-- [x] **WBS 2:** Chuẩn hóa tầng Network (`PageResponse`, `ApiErrorParser`), xác thực JWT & xử lý hết hạn `401`
-- [x] **WBS 3:** Tích hợp Public API thật cho Trang chủ (gồm Khóa học nổi bật), Tìm gia sư & Chi tiết gia sư
+- [x] **WBS 1:** Hệ thống giao diện Material 3, nhận diện thương hiệu và khung điều hướng 5 tab
+- [x] **WBS 2:** Chuẩn hóa tầng Network (`PageResponse`, `ApiErrorParser`), JWT `AuthInterceptor` & xử lý `401`
+- [x] **WBS 3:** Tích hợp Public API thật cho Trang chủ, Tìm gia sư, Lọc/Sắp xếp & Chi tiết gia sư
 - [x] **WBS 4:** Đặt lịch 1-kèm-1 & Thanh toán VietQR PayOS (Checkout + PayOS WebView)
 - [x] **WBS 5:** Đồng bộ Lớp của tôi, Chi tiết khóa học & Phòng học Video LMS
 - [x] **WBS 6:** Nhắn tin Realtime (REST + STOMP 1.2 WebSocket) & Thông báo
-- [x] **WBS 7:** Đồng bộ Hồ sơ cá nhân, Chỉnh sửa hồ sơ, Đổi mật khẩu, Lịch sử đơn hàng & Tối ưu bộ kiểm thử E2E
+- [x] **WBS 7:** Đồng bộ Hồ sơ, Sửa hồ sơ, Đổi mật khẩu, Xóa tài khoản E2E, Lịch sử đơn hàng & Bộ test hoàn chỉnh
 
-### Một vài lưu ý khi dùng thử
-- Tính năng **Chat realtime** cần dịch vụ MongoDB đang chạy ở máy chủ backend; nếu MongoDB chưa bật, app sẽ báo trạng thái tạm ngưng nhẹ nhàng thay vì crash.
-- Giao dịch chuyển khoản thật qua **VietQR PayOS** yêu cầu cấu hình khóa `PAYOS_*` hợp lệ trong file `.env` phía backend.
+---
+
+## 📜 Bản Quyền
+Dự án thuộc Đồ án Tốt nghiệp (ĐATN) chuyên ngành Kỹ thuật Phần mềm / Công nghệ Thông tin.  
+**StudyWithMe © 2025 - 2026**.
