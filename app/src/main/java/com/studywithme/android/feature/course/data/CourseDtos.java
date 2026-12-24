@@ -344,32 +344,17 @@ public final class CourseDtos {
         return trimmed;
     }
 
+    private static final java.util.regex.Pattern YOUTUBE_ID_PATTERN =
+            java.util.regex.Pattern.compile("(?i)(?:[?&]v=|youtu\\.be/|/embed/|/shorts/)([A-Za-z0-9_-]{11})");
+
     @Nullable
     private static String extractYouTubeVideoId(@NonNull String url) {
         String lower = url.toLowerCase(Locale.ROOT);
         if (!lower.contains("youtube.com") && !lower.contains("youtu.be") && !lower.contains("youtube-nocookie.com")) {
             return null;
         }
-        String[] markers = {"/embed/", "youtu.be/", "/shorts/", "v="};
-        for (String marker : markers) {
-            int idx = url.indexOf(marker);
-            if (idx >= 0) {
-                String tail = url.substring(idx + marker.length());
-                int end = tail.length();
-                for (int i = 0; i < tail.length(); i++) {
-                    char ch = tail.charAt(i);
-                    if (ch == '&' || ch == '?' || ch == '#' || ch == '/' || Character.isWhitespace(ch)) {
-                        end = i;
-                        break;
-                    }
-                }
-                String candidate = tail.substring(0, end);
-                if (candidate.length() >= 8 && candidate.length() <= 20) {
-                    return candidate;
-                }
-            }
-        }
-        return null;
+        java.util.regex.Matcher matcher = YOUTUBE_ID_PATTERN.matcher(url);
+        return matcher.find() ? matcher.group(1) : null;
     }
 
     @NonNull

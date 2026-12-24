@@ -75,11 +75,12 @@ public class AuthInterceptor implements Interceptor {
                 .build();
         Response response = chain.proceed(authenticatedRequest);
         if (response.code() == 401) {
-            // Clear expired or invalid JWT so the app prompts re-authentication cleanly.
-            tokenManager.clearSession();
-            SessionExpiredListener listener = sessionExpiredListener;
-            if (listener != null) {
-                listener.onSessionExpired();
+            // Clear expired or invalid JWT so the app prompts re-authentication cleanly (once across parallel requests).
+            if (tokenManager.clearSession()) {
+                SessionExpiredListener listener = sessionExpiredListener;
+                if (listener != null) {
+                    listener.onSessionExpired();
+                }
             }
         }
         return response;

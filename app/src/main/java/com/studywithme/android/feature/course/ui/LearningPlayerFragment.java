@@ -384,6 +384,22 @@ public class LearningPlayerFragment extends Fragment {
     }
 
     @Override
+    public void onPause() {
+        if (binding != null) {
+            binding.webViewLessonVideo.onPause();
+        }
+        super.onPause();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (binding != null) {
+            binding.webViewLessonVideo.onResume();
+        }
+    }
+
+    @Override
     public void onDestroyView() {
         if (binding != null) {
             android.webkit.WebView wv = binding.webViewLessonVideo;

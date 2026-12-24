@@ -110,7 +110,7 @@ public class StompChatClient {
                 String stompHost = wsUrl != null ? wsUrl.host() : "localhost";
                 StringBuilder connectFrame = new StringBuilder("CONNECT\naccept-version:1.2\nhost:")
                         .append(stompHost)
-                        .append("\nheart-beat:15000,15000\n");
+                        .append("\nheart-beat:0,15000\n");
                 if (token != null && !token.trim().isEmpty()) {
                     connectFrame.append("Authorization:Bearer ").append(token).append("\n");
                 }
@@ -146,6 +146,10 @@ public class StompChatClient {
             @Override
             public void onFailure(@NonNull WebSocket ws, @NonNull Throwable t, @Nullable Response response) {
                 if (ws != webSocket) {
+                    return;
+                }
+                if (response != null && response.code() == 401) {
+                    listener.onError(new SecurityException("HTTP_401"));
                     return;
                 }
                 listener.onError(t);

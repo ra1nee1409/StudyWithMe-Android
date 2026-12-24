@@ -131,6 +131,18 @@ public class CourseListFragment extends Fragment {
 
     private void loadLiveStudentLearningData() {
         binding.progressCourseList.setVisibility(View.VISIBLE);
+        final java.util.concurrent.atomic.AtomicInteger pendingCalls = new java.util.concurrent.atomic.AtomicInteger(3);
+        final java.util.concurrent.atomic.AtomicBoolean errorShown = new java.util.concurrent.atomic.AtomicBoolean(false);
+        Runnable finishOne = () -> {
+            if (pendingCalls.decrementAndGet() <= 0 && binding != null) {
+                binding.progressCourseList.setVisibility(View.GONE);
+            }
+        };
+        Runnable notifyNetworkError = () -> {
+            if (binding != null && errorShown.compareAndSet(false, true)) {
+                UiComponentHelper.showToastMessage(binding.getRoot(), "Không thể tải đầy đủ dữ liệu học tập. Vui lòng kiểm tra kết nối mạng.");
+            }
+        };
 
         tutorRepository.getMyBookings().enqueue(new Callback<ApiResponse<List<TutorDtos.Booking1k1Dto>>>() {
             @Override
@@ -141,7 +153,6 @@ public class CourseListFragment extends Fragment {
                 if (binding == null) {
                     return;
                 }
-                binding.progressCourseList.setVisibility(View.GONE);
                 ApiResponse<List<TutorDtos.Booking1k1Dto>> body = response.body();
                 activeBookings.clear();
                 finishedBookings.clear();
@@ -157,13 +168,15 @@ public class CourseListFragment extends Fragment {
                         }
                     }
                 }
+                finishOne.run();
                 updateLiveTabCountsAndRender();
             }
 
             @Override
             public void onFailure(@NonNull Call<ApiResponse<List<TutorDtos.Booking1k1Dto>>> call, @NonNull Throwable t) {
+                finishOne.run();
+                notifyNetworkError.run();
                 if (binding != null) {
-                    binding.progressCourseList.setVisibility(View.GONE);
                     updateLiveTabCountsAndRender();
                 }
             }
@@ -183,11 +196,14 @@ public class CourseListFragment extends Fragment {
                 if (response.isSuccessful() && body != null && body.isSuccess() && body.getData() != null) {
                     enrolledCourses.addAll(body.getData());
                 }
+                finishOne.run();
                 updateLiveTabCountsAndRender();
             }
 
             @Override
             public void onFailure(@NonNull Call<ApiResponse<List<CourseDtos.EnrolledCourseDto>>> call, @NonNull Throwable t) {
+                finishOne.run();
+                notifyNetworkError.run();
                 if (binding != null) {
                     updateLiveTabCountsAndRender();
                 }
@@ -208,11 +224,14 @@ public class CourseListFragment extends Fragment {
                 if (response.isSuccessful() && body != null && body.isSuccess() && body.getData() != null) {
                     enrolledClasses.addAll(body.getData());
                 }
+                finishOne.run();
                 updateLiveTabCountsAndRender();
             }
 
             @Override
             public void onFailure(@NonNull Call<ApiResponse<List<CourseDtos.EnrolledClassDto>>> call, @NonNull Throwable t) {
+                finishOne.run();
+                notifyNetworkError.run();
                 if (binding != null) {
                     updateLiveTabCountsAndRender();
                 }

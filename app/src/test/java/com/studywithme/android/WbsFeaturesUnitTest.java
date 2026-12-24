@@ -139,4 +139,20 @@ public class WbsFeaturesUnitTest {
         ownMsg.laTinNhanCuaToi = false;
         assertTrue(com.studywithme.android.feature.chat.ui.ChatMessageAdapter.resolveIsMine(ownMsg, 10L));
     }
+
+    @Test
+    public void courseDtos_normalizeEmbedUrlHandlesCaseAndQueryEdgeCases() {
+        assertEquals(
+                "https://www.youtube.com/embed/dQw4w9WgXcQ?rel=0&playsinline=1&modestbranding=1",
+                CourseDtos.normalizeEmbedUrl("https://WWW.YOUTUBE.COM/watch?nav=12345678901&v=dQw4w9WgXcQ&t=5s")
+        );
+        assertEquals(
+                "https://www.youtube.com/embed/FxWLzL3NdGc?rel=0&playsinline=1&modestbranding=1",
+                CourseDtos.normalizeEmbedUrl("https://YOUTU.BE/FxWLzL3NdGc?si=abc")
+        );
+        assertEquals(
+                "https://www.youtube.com/embed/AbCdEf12345?rel=0&playsinline=1&modestbranding=1",
+                CourseDtos.normalizeEmbedUrl("https://www.youtube.com/shorts/AbCdEf12345")
+        );
+    }
 }

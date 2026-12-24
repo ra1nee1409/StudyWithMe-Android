@@ -122,12 +122,14 @@ public class EditProfileFragment extends Fragment {
                 if (response.isSuccessful() && body != null && body.isSuccess()) {
                     String token = tokenManager.getAccessToken();
                     if (token != null) {
+                        String effectiveAvatar = !avatar.trim().isEmpty() ? avatar.trim() : tokenManager.getAvatarUrl();
                         tokenManager.saveFullSession(
                                 token,
                                 tokenManager.getUserId(),
                                 tokenManager.getEmail(),
                                 name.trim(),
-                                tokenManager.getRole()
+                                tokenManager.getRole(),
+                                effectiveAvatar
                         );
                     }
                     UiComponentHelper.showToastMessage(binding.getRoot(), "Cập nhật hồ sơ thành công!");

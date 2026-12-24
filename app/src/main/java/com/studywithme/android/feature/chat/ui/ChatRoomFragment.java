@@ -185,9 +185,17 @@ public class ChatRoomFragment extends Fragment {
             }
         });
 
+        connectStompRoom(convId);
+    }
+
+    private void connectStompRoom(@NonNull String convId) {
+        if (stompClient == null) {
+            return;
+        }
         stompClient.connect(new StompChatClient.Listener() {
             @Override
             public void onConnected() {
+                reconnectAttempts = 0;
                 stompClient.subscribe("sub-room-" + convId, "/topic/conversations/" + convId);
                 mainHandler.post(() -> {
                     if (binding != null) {
@@ -219,6 +227,10 @@ public class ChatRoomFragment extends Fragment {
             public void onError(@NonNull Throwable throwable) {
                 mainHandler.post(() -> {
                     if (binding != null) {
+                        if (throwable instanceof SecurityException && "HTTP_401".equals(throwable.getMessage())) {
+                            binding.tvChatConnectionStatus.setText("Phiên đăng nhập đã hết hạn");
+                            return;
+                        }
                         binding.tvChatConnectionStatus.setText("Mất kết nối realtime — đang thử lại...");
                         scheduleReconnect(convId);
                     }
@@ -239,10 +251,23 @@ public class ChatRoomFragment extends Fragment {
 
     private boolean roomInitializedOnce = false;
     private boolean reconnectScheduled = false;
+    private int reconnectAttempts = 0;
+    private static final int MAX_RECONNECT_ATTEMPTS = 5;
+
+    @Override
+    public void onPause() {
+        mainHandler.removeCallbacksAndMessages(null);
+        reconnectScheduled = false;
+        if (stompClient != null) {
+            stompClient.disconnect();
+        }
+        super.onPause();
+    }
 
     @Override
     public void onResume() {
         super.onResume();
+        reconnectAttempts = 0;
         if (!roomInitializedOnce) {
             roomInitializedOnce = true;
             return;
@@ -254,16 +279,18 @@ public class ChatRoomFragment extends Fragment {
     }
 
     private void scheduleReconnect(@NonNull String convId) {
-        if (reconnectScheduled || binding == null || !isResumed()) {
+        if (reconnectScheduled || binding == null || !isResumed() || reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
             return;
         }
         reconnectScheduled = true;
+        long delayMs = Math.min(30000L, 3000L << reconnectAttempts);
+        reconnectAttempts++;
         mainHandler.postDelayed(() -> {
             reconnectScheduled = false;
             if (binding != null && isResumed() && tokenManager != null && tokenManager.isLoggedIn()) {
-                loadHistoryAndSubscribe(convId);
+                connectStompRoom(convId);
             }
-        }, 3000L);
+        }, delayMs);
     }
 
     private void sendCurrentMessage() {

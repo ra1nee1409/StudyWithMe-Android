@@ -102,7 +102,8 @@ public class TokenManager {
         return sharedPreferences.getBoolean(KEY_REMINDERS_ENABLED, true);
     }
 
-    public void clearSession() {
+    public synchronized boolean clearSession() {
+        boolean hadToken = isLoggedIn();
         // Chỉ xóa thông tin phiên đăng nhập, giữ lại tùy chọn nhắc nhở của người dùng
         sharedPreferences.edit()
                 .remove(KEY_ACCESS_TOKEN)
@@ -112,5 +113,6 @@ public class TokenManager {
                 .remove(KEY_FULL_NAME)
                 .remove(KEY_AVATAR_URL)
                 .apply();
+        return hadToken;
     }
 }

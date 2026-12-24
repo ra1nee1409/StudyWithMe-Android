@@ -149,19 +149,60 @@ public class PayOsWebViewFragment extends Fragment {
         }
     }
 
+    private boolean launchedBankApp = false;
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (launchedBankApp) {
+            launchedBankApp = false;
+            if (binding != null && orderCode > 0L) {
+                binding.tvPayOsStatusChip.setText("Đang kiểm tra...");
+                checkPaymentStatus();
+            }
+        }
+    }
+
+    private static boolean isAllowedBankScheme(@Nullable String scheme) {
+        if (scheme == null) {
+            return false;
+        }
+        String s = scheme.toLowerCase(java.util.Locale.ROOT);
+        return s.equals("vietqr") || s.equals("momo") || s.equals("zalopay") || s.equals("vnpay")
+                || s.equals("vcb") || s.equals("tcb") || s.equals("bidv") || s.equals("acb")
+                || s.equals("mbbank") || s.equals("vpbank") || s.equals("tpb") || s.equals("vib")
+                || s.equals("msb") || s.equals("ocb") || s.equals("shb") || s.equals("hdbank")
+                || s.equals("sacombank") || s.equals("agribank") || s.equals("vietinbank")
+                || s.equals("eximbank") || s.equals("seabank") || s.equals("lpbank") || s.equals("cake");
+    }
+
     private boolean handleCallbackUrl(@NonNull String url) {
         if (binding == null) {
             return true;
         }
         if (!PaymentDtos.isSafeHttpUrl(url)) {
-            // Hỗ trợ deep-link mở ứng dụng ngân hàng (vietqr://, intent://...) nếu máy đã cài
-            if (url.startsWith("intent://") || url.startsWith("vietqr://") || url.contains("://")) {
+            // Hỗ trợ deep-link mở ứng dụng ngân hàng (allowlist scheme + sanitize intent:// chống Intent Hijacking)
+            android.net.Uri parsedUri = android.net.Uri.parse(url);
+            String scheme = parsedUri != null ? parsedUri.getScheme() : null;
+            if ("intent".equalsIgnoreCase(scheme) || isAllowedBankScheme(scheme)) {
                 try {
-                    android.content.Intent intent = url.startsWith("intent://")
-                            ? android.content.Intent.parseUri(url, android.content.Intent.URI_INTENT_SCHEME)
-                            : new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url));
+                    android.content.Intent intent;
+                    if ("intent".equalsIgnoreCase(scheme)) {
+                        intent = android.content.Intent.parseUri(url, android.content.Intent.URI_INTENT_SCHEME);
+                        intent.addCategory(android.content.Intent.CATEGORY_BROWSABLE);
+                        intent.setComponent(null);
+                        intent.setSelector(null);
+                        intent.setFlags(intent.getFlags()
+                                & ~android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                & ~android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                    } else {
+                        intent = new android.content.Intent(android.content.Intent.ACTION_VIEW, parsedUri);
+                        intent.addCategory(android.content.Intent.CATEGORY_BROWSABLE);
+                    }
+                    launchedBankApp = true;
                     startActivity(intent);
                 } catch (Exception ignored) {
+                    launchedBankApp = false;
                     showBanner("Không tìm thấy ứng dụng ngân hàng tương ứng. Bạn có thể quét mã QR trực tiếp.", false);
                 }
             }
